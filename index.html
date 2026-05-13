@@ -1,0 +1,1538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CMBCR Dashboard Analytics</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Syne:wght@600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+:root{
+  --bg:#f0f4f8;--card:#fff;--bg3:#f7f9fc;--bg4:#eef2f7;
+  --b1:rgba(0,0,0,.07);--b2:rgba(0,0,0,.13);
+  --ac:#1a6bff;--ac2:#0047cc;--tl:#00b59c;--gn:#16a34a;--rd:#dc2626;--gd:#d97706;--pu:#7c3aed;--or:#ea580c;--pk:#db2777;
+  --t1:#0f1929;--t2:#374151;--t3:#6b7280;--t4:#9ca3af;--t5:#e5e7eb;
+  --sh:0 1px 3px rgba(0,0,0,.07),0 4px 14px rgba(0,0,0,.05);
+  --sh2:0 4px 24px rgba(0,0,0,.1);
+  --sbw:210px;--topH:50px;--tabBarH:40px;--r:12px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}html{scroll-behavior:smooth;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--t1);min-height:100vh;overflow-x:hidden;}
+
+/* UPLOAD — dark premium */
+#up{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:28px;background:#0d0d0d;}
+
+.up-title-wrap{text-align:center;}
+.up-main-title{font-family:'Syne',sans-serif;font-size:clamp(32px,5vw,52px);font-weight:800;letter-spacing:3px;text-transform:uppercase;color:#fff;line-height:1.05;display:block;}
+.up-sub-title{font-family:'Syne',sans-serif;font-size:clamp(32px,5vw,52px);font-weight:800;letter-spacing:3px;text-transform:uppercase;color:#fff;line-height:1.05;display:block;}
+.up-year{font-size:11px;letter-spacing:6px;color:rgba(255,255,255,.4);text-transform:uppercase;font-weight:600;margin-top:6px;display:block;}
+.dz{width:min(460px,88vw);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:36px 28px;text-align:center;cursor:pointer;background:rgba(255,255,255,.97);transition:all .3s;}
+.dz:hover,.dz.ov{border-color:rgba(255,255,255,.5);background:#fff;transform:translateY(-2px);box-shadow:0 20px 60px rgba(0,0,0,.5);}
+.di{font-size:40px;display:block;margin-bottom:12px;}
+@keyframes fl{0%,100%{transform:translateY(0);}50%{transform:translateY(-7px);}}
+.dh{font-size:14px;font-weight:700;color:#111;margin-bottom:4px;}
+.dsb{font-size:11px;color:#888;margin-bottom:16px;}
+.db{display:inline-block;padding:10px 32px;background:#0d0d0d;border-radius:50px;color:#fff;font-weight:700;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;transition:all .25s;border:1px solid rgba(255,255,255,.2);}
+.db:hover{background:#222;transform:translateY(-1px);}
+#fi{display:none;}
+
+/* LOADING - hidden immediately */
+#ld{display:none!important;}
+
+/* SIDEBAR */
+#app{display:none;min-height:100vh;}
+.sb{position:fixed;left:0;top:0;bottom:0;width:var(--sbw);background:var(--card);border-right:1px solid var(--b1);z-index:300;display:flex;flex-direction:column;box-shadow:2px 0 6px rgba(0,0,0,.04);}
+.sbt{padding:14px 13px 11px;border-bottom:1px solid var(--b1);}
+.sb-tag{font-size:9px;letter-spacing:3px;color:var(--ac);text-transform:uppercase;font-weight:700;margin-bottom:2px;}
+.sb-logo{font-family:'Syne',sans-serif;font-size:16px;font-weight:800;color:var(--t1);line-height:1.2;}
+.sb-fn{margin-top:4px;font-size:9px;color:var(--t4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sb-body{flex:1;overflow-y:auto;padding:7px 5px;scrollbar-width:thin;scrollbar-color:var(--t5) transparent;}
+.sb-sec{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--t4);font-weight:700;padding:8px 7px 3px;}
+.nb{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:500;color:var(--t2);transition:all .17s;border:1px solid transparent;}
+.nb:hover{background:var(--bg3);color:var(--t1);}
+.nb.active{background:rgba(26,107,255,.08);color:var(--ac);border-color:rgba(26,107,255,.14);font-weight:600;}
+.nd{width:5px;height:5px;border-radius:50%;background:var(--t5);flex-shrink:0;}
+.nb.active .nd{background:var(--ac);box-shadow:0 0 5px rgba(26,107,255,.4);}
+
+/* TOPBAR */
+.topbar{position:fixed;left:var(--sbw);right:0;top:0;height:var(--topH);background:rgba(255,255,255,.96);backdrop-filter:blur(20px);border-bottom:1px solid var(--b1);z-index:200;display:flex;align-items:center;justify-content:space-between;padding:0 20px;}
+.tb-ti{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;}
+.tb-cr{font-size:10px;color:var(--t4);}
+.tb-r{display:flex;gap:7px;align-items:center;}
+.btn{padding:6px 13px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--b1);font-family:'Inter',sans-serif;background:var(--card);color:var(--t2);transition:all .17s;}
+.btn:hover{border-color:var(--b2);color:var(--t1);}
+.btn-ac{background:var(--ac);color:#fff;border-color:var(--ac);}
+.btn-ac:hover{background:var(--ac2);}
+.btn-rd{background:var(--rd);color:#fff;border-color:var(--rd);font-size:10px;padding:5px 11px;}
+.btn-rd:hover{background:#b91c1c;}
+
+/* MAIN */
+.main{margin-left:var(--sbw);padding-top:var(--topH);min-height:100vh;}
+.page{display:none;}
+.page.active{display:block;}
+
+/* STICKY BRAND TAB BAR */
+.btbar{position:sticky;top:var(--topH);z-index:151;background:rgba(255,255,255,.99);backdrop-filter:blur(20px);border-bottom:2px solid var(--t5);display:flex;padding:0 20px;box-shadow:0 2px 6px rgba(0,0,0,.06);}
+.btab{padding:11px 18px;font-size:12px;font-weight:600;cursor:pointer;color:var(--t3);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .18s;white-space:nowrap;}
+.btab:hover{color:var(--t1);}
+.btab.active{color:var(--ac);border-bottom-color:var(--ac);}
+
+/* TAB CONTENT */
+.tabc{display:none;padding:18px 20px;animation:fu .25s ease;}
+.tabc.active{display:block;}
+@keyframes fu{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+/* FILTER BAR */
+.fb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:1px solid var(--b1);border-radius:var(--r);padding:10px 14px;margin-bottom:14px;box-shadow:var(--sh);}
+.fl{font-size:10px;color:var(--t4);letter-spacing:1px;text-transform:uppercase;font-weight:700;}
+.fs{background:var(--bg3);border:1px solid var(--b1);color:var(--t1);padding:5px 8px;border-radius:7px;font-size:11px;font-family:'Inter',sans-serif;cursor:pointer;outline:none;}
+.fs:focus{border-color:var(--ac);}
+.frs{font-size:11px;color:var(--t4);cursor:pointer;padding:4px 9px;border-radius:6px;border:1px solid var(--b1);background:transparent;font-family:'Inter',sans-serif;transition:all .17s;}
+.frs:hover{color:var(--ac);border-color:rgba(26,107,255,.3);}
+
+/* MONTH GROUP HEADER in table (img1 fix) */
+.mo-group-hdr{background:var(--bg4);border-top:2px solid var(--b1);}
+.mo-group-hdr td,.mo-group-hdr th{background:var(--bg4)!important;font-size:10px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.8px;padding:6px 10px;}
+.mo-span-hdr{font-weight:700;color:var(--t1);font-size:11px;background:var(--bg4)!important;border-bottom:1px solid var(--b1);padding:6px 10px;}
+
+/* CHANNEL SECTION */
+.ch-sec{background:var(--card);border:1px solid var(--b1);border-radius:var(--r);margin-bottom:14px;box-shadow:var(--sh);overflow:hidden;}
+.ch-hdr{display:flex;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--b1);cursor:pointer;user-select:none;}
+.ch-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+.ch-name{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;}
+.ch-kpis{display:flex;gap:18px;flex-wrap:wrap;margin-left:auto;align-items:center;}
+.ch-kpi{text-align:right;}
+.ch-kl{font-size:9px;color:var(--t4);text-transform:uppercase;letter-spacing:1px;font-weight:700;}
+.ch-kv{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;line-height:1.2;}
+.ch-arr{color:var(--t4);margin-left:8px;font-size:13px;transition:transform .2s;}
+.ch-arr.open{transform:rotate(180deg);}
+.ch-body{display:none;padding:14px 16px;}
+.ch-body.open{display:block;}
+
+/* CHART BOX */
+.cbox{background:var(--bg3);border:1px solid var(--b1);border-radius:10px;padding:12px 14px;margin-bottom:10px;}
+.cbox-title{font-size:10px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px;}
+.cw{position:relative;}
+.h180{height:180px;}.h200{height:200px;}.h240{height:240px;}.h260{height:260px;}
+
+/* METRIC TOGGLES (img4 fix: add clear-all btn) */
+.mtog-wrap{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;align-items:center;padding-top:8px;border-top:1px solid var(--b1);}
+.mtog{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:6px;font-size:10px;font-weight:600;cursor:pointer;transition:all .17s;border:1.5px solid;user-select:none;}
+.mtog.on{opacity:1;}
+.mtog.off{opacity:.38;border-color:var(--t5)!important;color:var(--t4)!important;}
+.mchk{width:11px;height:11px;border-radius:3px;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.mtog.on .mchk{background:currentColor;}
+.mtog.on .mchk::after{content:'✓';color:#fff;font-size:7px;line-height:1;font-weight:900;}
+.mtog-btns{display:flex;gap:5px;}
+.mtog-rst{padding:4px 9px;border-radius:6px;font-size:10px;font-weight:700;cursor:pointer;background:var(--bg4);border:1.5px solid var(--t5);color:var(--t3);font-family:'Inter',sans-serif;transition:all .17s;}
+.mtog-rst:hover{background:var(--t5);color:var(--t1);}
+.mtog-clr{padding:4px 9px;border-radius:6px;font-size:10px;font-weight:700;cursor:pointer;background:rgba(220,38,38,.07);border:1.5px solid rgba(220,38,38,.2);color:var(--rd);font-family:'Inter',sans-serif;transition:all .17s;}
+.mtog-clr:hover{background:rgba(220,38,38,.14);}
+
+/* TABLE */
+.tc{background:var(--bg3);border:1px solid var(--b1);border-radius:10px;overflow:hidden;margin-bottom:10px;}
+.th2{padding:8px 13px;border-bottom:1px solid var(--b1);background:var(--bg4);display:flex;align-items:center;justify-content:space-between;}
+.th2 h4{font-size:10px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.7px;}
+.ts{overflow:auto;max-height:480px;position:relative;}
+.ts table{border-collapse:collapse;}
+.ts thead{position:sticky;top:0;z-index:10;}
+.ts thead th{background:var(--bg4)!important;box-shadow:0 1px 0 var(--b2);}
+.ts tbody tr:hover td{background:rgba(26,107,255,.02);}
+.dt{width:100%;border-collapse:collapse;font-size:11px;}
+.dt th{padding:7px 10px;text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:1.2px;color:var(--t4);border-bottom:1px solid var(--b1);white-space:nowrap;font-weight:700;background:var(--bg4);}
+.dt th.sc{position:sticky;left:0;z-index:2;background:var(--bg4);}
+.dt td{padding:6px 10px;border-bottom:1px solid rgba(0,0,0,.03);color:var(--t2);white-space:nowrap;}
+.dt td.sc{position:sticky;left:0;z-index:1;background:var(--card)!important;color:var(--t1);font-weight:600;}
+.dt tr:hover td{background:rgba(26,107,255,.02);}
+.dt tr:hover td.sc{background:#f0f4ff!important;}
+.mn{font-family:'JetBrains Mono',monospace;font-size:10px;}
+.vp{color:var(--gn);font-weight:700;}.vn{color:var(--rd);font-weight:700;}
+/* DELTA */
+.dc{display:flex;flex-direction:column;gap:1px;}
+.dv2{font-family:'JetBrains Mono',monospace;font-size:10px;}
+.dp{font-size:9px;font-weight:700;padding:1px 5px;border-radius:4px;white-space:nowrap;display:inline-block;}
+.dp.up{background:rgba(22,163,74,.12);color:var(--gn);}
+.dp.dn{background:rgba(220,38,38,.12);color:var(--rd);}
+.dp.fl{background:rgba(107,114,128,.1);color:var(--t3);}
+
+/* TEXT BLOCK */
+.txtblk{background:var(--bg3);border:1px solid var(--b1);border-radius:10px;padding:12px 14px;margin-bottom:10px;}
+.txtblk h4{font-size:10px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.7px;margin-bottom:8px;padding-bottom:5px;border-bottom:1px solid var(--b1);}
+.txt-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:5px;}
+.txt-i{background:var(--card);border:1px solid var(--b1);border-radius:7px;padding:7px 9px;}
+.txt-il{font-size:9px;font-weight:700;color:var(--t4);text-transform:uppercase;letter-spacing:.7px;margin-bottom:3px;}
+.txt-iv{font-size:11px;color:var(--t1);line-height:1.5;}
+
+/* COMPARISON */
+.cmp-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+.cmp-c{background:var(--card);border:1px solid var(--b1);border-radius:var(--r);padding:16px;box-shadow:var(--sh);}
+.cmp-l{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--t3);margin-bottom:7px;}
+.cmp-n{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-bottom:3px;}
+.cmp-v{font-family:'Syne',sans-serif;font-size:28px;font-weight:800;line-height:1;}
+.cmp-d{font-size:12px;font-weight:700;margin-top:5px;}
+.cmp-s{font-size:10px;color:var(--t4);}
+.vcbox{background:var(--card);border:1px solid var(--b1);border-radius:var(--r);padding:14px;box-shadow:var(--sh);margin-bottom:12px;}
+.vtbox{background:var(--card);border:1px solid var(--b1);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh);margin-bottom:12px;}
+
+/* FUNNEL (img6 fix - cleaner layout with edit + legend) */
+.fbox{background:var(--card);border:1px solid var(--b1);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh);margin-bottom:12px;}
+.ftop{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.ftitle{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--t2);}
+.fedit-btn{font-size:11px;color:var(--ac);cursor:pointer;padding:4px 10px;border-radius:6px;border:1px solid rgba(26,107,255,.3);background:rgba(26,107,255,.06);font-family:'Inter',sans-serif;transition:all .17s;}
+.fedit-btn:hover{background:rgba(26,107,255,.12);}
+/* Funnel legend */
+.funnel-legend{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:16px;padding:10px 14px;background:var(--bg3);border-radius:8px;border:1px solid var(--b1);}
+.fl-item{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--t2);}
+.fl-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.fsteps{display:flex;flex-direction:column;gap:8px;}
+.fstep{display:flex;align-items:center;gap:10px;}
+.fsname{font-size:10px;font-weight:600;color:var(--t2);width:130px;flex-shrink:0;text-align:right;}
+.fsbw{flex:1;background:var(--bg4);border-radius:6px;height:28px;overflow:hidden;position:relative;}
+.fsb{height:100%;border-radius:6px;display:flex;align-items:center;padding:0 10px;min-width:60px;transition:width .8s cubic-bezier(.4,0,.2,1);position:relative;}
+.fsl{font-size:9px;font-weight:700;color:#fff;white-space:nowrap;}
+.fsv{margin-left:auto;font-size:9px;font-weight:700;color:#fff;font-family:'JetBrains Mono',monospace;white-space:nowrap;padding-right:4px;}
+.fconv-wrap{width:90px;flex-shrink:0;text-align:right;}
+.fconv{font-size:10px;font-family:'JetBrains Mono',monospace;}
+.fconv.up{color:var(--gn);font-weight:700;}
+.fconv.dn{color:var(--rd);font-weight:700;}
+.fconv.na{color:var(--t4);}
+
+/* FUNNEL EDIT MODAL */
+#funnel-modal{position:fixed;inset:0;z-index:8000;background:rgba(0,0,0,.4);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;}
+.fm-panel{background:#fff;border-radius:14px;width:min(500px,90vw);box-shadow:0 20px 60px rgba(0,0,0,.2);overflow:hidden;}
+.fm-hdr{padding:14px 18px;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center;background:#f9fafb;}
+.fm-hdr h3{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;}
+.fm-x{cursor:pointer;font-size:17px;color:#9ca3af;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:6px;}
+.fm-x:hover{background:#f3f4f6;color:#374151;}
+.fm-body{padding:16px 18px;max-height:60vh;overflow-y:auto;}
+.fm-step-row{display:flex;gap:8px;align-items:center;margin-bottom:8px;}
+.fm-step-row label{font-size:11px;color:var(--t2);width:130px;flex-shrink:0;}
+.fm-step-row input{flex:1;padding:5px 8px;border:1px solid #e5e7eb;border-radius:6px;font-size:11px;font-family:'Inter',sans-serif;outline:none;}
+.fm-step-row input:focus{border-color:#1a6bff;}
+.fm-step-row .fm-clr{width:24px;height:24px;border-radius:6px;cursor:pointer;border:none;padding:0;}
+.fm-foot{padding:12px 18px;border-top:1px solid #e5e7eb;display:flex;justify-content:flex-end;gap:8px;background:#f9fafb;}
+.fm-btn{padding:8px 18px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:none;font-family:'Inter',sans-serif;}
+.fm-cancel{background:#f3f4f6;color:#374151;border:1px solid #e5e7eb;}
+.fm-save{background:#1a6bff;color:#fff;}
+.fm-save:hover{background:#0047cc;}
+
+/* INSIGHTS (live update) */
+.ig{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:9px;margin-bottom:12px;}
+.ic{background:var(--card);border:1px solid var(--b1);border-radius:var(--r);padding:12px 14px;box-shadow:var(--sh);position:relative;overflow:hidden;}
+.ic::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:3px 0 0 3px;}
+.ic.pos::before{background:var(--gn);}.ic.neg::before{background:var(--rd);}.ic.neu::before{background:var(--ac);}.ic.warn::before{background:var(--gd);}
+.ii{font-size:17px;margin-bottom:4px;}.it{font-size:11px;font-weight:700;color:var(--t1);margin-bottom:3px;}.ib{font-size:11px;color:var(--t2);line-height:1.5;}
+
+/* METRIC FILTER PER CHANNEL (img5 fix) */
+.cmet-filter{display:flex;flex-wrap:wrap;gap:5px;padding:8px 14px;border-bottom:1px solid var(--b1);background:var(--bg3);align-items:center;}
+.cmet-filter .fl{margin-right:4px;}
+.cmet-chip{padding:3px 10px;border-radius:50px;font-size:10px;font-weight:600;cursor:pointer;transition:all .17s;border:1.5px solid var(--t5);background:var(--card);color:var(--t3);}
+.cmet-chip.on{border-color:currentColor;background:rgba(0,0,0,.04);}
+
+/* SECTION LABEL */
+.sl{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--t1);margin-bottom:9px;margin-top:14px;display:flex;align-items:center;gap:8px;}
+.sl span{font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--ac);background:rgba(26,107,255,.08);padding:3px 9px;border-radius:50px;border:1px solid rgba(26,107,255,.18);}
+.sl:first-child{margin-top:0;}
+.sl-r{margin-left:auto;}
+
+/* PILL */
+.pi{display:inline-block;padding:2px 7px;border-radius:50px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+.pa{background:rgba(26,107,255,.1);color:var(--ac);}
+.nodata{text-align:center;padding:24px;color:var(--t4);font-size:12px;font-style:italic;}
+.dv{height:1px;background:var(--b1);margin:12px 0;}
+
+/* PRINT handled by single @media print block below */
+
+/* PDF MODAL */
+#pdf-modal{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.5);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;}
+.pm-panel{background:#fff;border-radius:14px;width:min(860px,96vw);max-height:92vh;display:flex;flex-direction:column;box-shadow:0 32px 80px rgba(0,0,0,.3);overflow:hidden;}
+.pm-hdr{padding:13px 18px;border-bottom:1px solid #e5e7eb;display:flex;align-items:flex-start;justify-content:space-between;background:#f9fafb;}
+.pm-hdr h3{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;}.pm-hdr p{font-size:11px;color:#6b7280;margin-top:1px;}
+.pm-x{cursor:pointer;font-size:17px;color:#9ca3af;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:6px;}
+.pm-x:hover{background:#f3f4f6;color:#374151;}
+.pm-secs{padding:9px 16px;border-bottom:1px solid #e5e7eb;background:#f9fafb;display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.pm-secs>span{font-size:11px;color:#6b7280;font-weight:600;}
+.pm-sb{padding:4px 10px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid #e5e7eb;background:#fff;color:#374151;font-family:'Inter',sans-serif;}
+.pm-sb.on{background:#1a6bff;color:#fff;border-color:#1a6bff;}
+.pm-body{flex:1;overflow-y:auto;background:#dde3ea;padding:14px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:flex-start;}
+.pm-tw{text-align:center;}.pm-tl{font-size:10px;color:#6b7280;margin-bottom:3px;font-weight:600;}
+.pm-thumb{border-radius:5px;box-shadow:0 3px 12px rgba(0,0,0,.15);max-width:180px;display:block;}
+.pm-foot{padding:11px 18px;border-top:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center;background:#f9fafb;}
+.pm-prog{font-size:11px;color:#6b7280;}
+.pm-btns{display:flex;gap:7px;}
+.pm-btn{padding:8px 18px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:none;font-family:'Inter',sans-serif;}
+.pm-cancel{background:#f3f4f6;color:#374151;border:1px solid #e5e7eb;}
+.pm-dl{background:#1a6bff;color:#fff;}
+.pm-dl:hover{background:#0047cc;}
+.pm-ld{display:flex;align-items:center;justify-content:center;padding:40px;gap:10px;font-size:13px;color:#9ca3af;width:100%;}
+
+::-webkit-scrollbar{width:4px;height:4px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--t5);border-radius:4px;}
+@media(max-width:900px){:root{--sbw:0px;}.sb{display:none;}.main{margin-left:0;}.topbar{left:0;}.cmp-2{grid-template-columns:1fr;}}
+
+/* ═══ PRINT / PDF — single consolidated block ═══ */
+@page{margin:1cm;size:A4 landscape;}
+@media print{
+  /* ── Hide all UI chrome ── */
+  .sb,.topbar,.btbar,.fb,.fedit-btn,.mtog-wrap,.funnel-legend,
+  button,select,.print-hide,#funnel-modal,#up,#ld,#pdf-modal,
+  .sum-btns,.mtog-wrap,.ch-arr,.frs{display:none!important;}
+
+  /* ── Page setup ── */
+  body{background:#fff!important;font-size:8.5pt;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .main{margin-left:0!important;padding-top:0!important;}
+  
+  /* ── Show active brand page only ── */
+  .page{display:none!important;}
+  .page.active{display:block!important;}
+  
+  /* ── All tabcs visible (JS controls which ones before print) ── */
+  .tabc{padding:6px 10px!important;}
+  .ch-body{display:block!important;}
+
+  /* ── Charts: canvas replaced by img via JS ── */
+  .canvas-hidden-print{display:none!important;}
+  .print-canvas-img{display:block!important;width:100%!important;
+    max-height:160px!important;height:auto!important;object-fit:contain!important;}
+
+  /* ── Table: show full content in print ── */
+  .ts{overflow:visible!important;max-height:none!important;display:block!important;}
+  .tc,.vtbox,.vs-tbl-box{overflow:visible!important;max-height:none!important;}
+  table.dt{display:table!important;width:100%!important;font-size:7pt!important;}
+  .dt th{background:#eef2f7!important;font-size:7pt!important;padding:2px 4px!important;
+    white-space:nowrap!important;position:static!important;}
+  .dt td{font-size:7pt!important;padding:2px 4px!important;white-space:nowrap!important;}
+
+  /* ── Card sizing ── */
+  .ch-sec{box-shadow:none!important;border:1px solid #d0d5e0!important;
+    margin-bottom:6px!important;break-inside:avoid;}
+  .cbox{box-shadow:none!important;border:1px solid #d0d5e0!important;
+    padding:6px!important;margin-bottom:5px!important;break-inside:avoid;}
+  .tc{box-shadow:none!important;border:1px solid #d0d5e0!important;break-inside:avoid;}
+  .ig{gap:5px!important;}
+  .ic{padding:6px 8px!important;box-shadow:none!important;}
+  .vcbox{padding:6px!important;break-inside:avoid;}
+  .dv{margin:4px 0!important;}
+
+  /* ── Brand header ── */
+  .print-brand-hdr{display:block!important;}
+}
+.print-brand-hdr{display:none;padding:10px 0 8px;border-bottom:2px solid var(--b1);margin-bottom:14px;}
+.print-brand-hdr h2{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;}
+.print-brand-hdr p{font-size:11px;color:var(--t3);margin-top:2px;}
+/* Month annotation label on chart x-axis */
+.mo-tick-lbl{font-size:9px;font-weight:700;color:var(--t2);}
+
+</style>
+</head>
+<body>
+
+<!-- UPLOAD -->
+<div id="up">
+
+  <div class="up-title-wrap">
+    <span class="up-main-title">CMBCR</span>
+    <span class="up-sub-title">Dashboard</span>
+    <span class="up-year">Analytics 2026</span>
+  </div>
+  <div class="dz" id="dz">
+    <span class="di" style="animation:none;font-size:36px;">📊</span>
+    <div class="dh">Drop file .xlsx di sini</div>
+    <div class="dsb">Auto-detect semua brand, channel, metrik &amp; teks</div>
+    <div class="db" onclick="document.getElementById('fi').click()">UPLOAD</div>
+    <input type="file" id="fi" accept=".xlsx,.xls">
+  </div>
+</div>
+<div id="ld" style="display:none;"></div>
+
+<!-- FUNNEL EDIT MODAL -->
+<div id="funnel-modal">
+  <div class="fm-panel">
+    <div class="fm-hdr"><h3>Edit Marketing Funnel</h3><div class="fm-x" onclick="closeFM()">✕</div></div>
+    <div class="fm-body" id="fm-body"></div>
+    <div class="fm-foot">
+      <button class="fm-btn fm-cancel" onclick="closeFM()">Batal</button>
+      <button class="fm-btn fm-save" onclick="saveFunnel()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- PDF MODAL -->
+<div id="pdf-modal">
+  <div class="pm-panel">
+    <div class="pm-hdr"><div><h3>Preview & Export PDF</h3><p>Setiap brand = 1 halaman PDF — semua teks tercetak jelas</p></div><div class="pm-x" onclick="closePM()">✕</div></div>
+    <div class="pm-secs"><span>Pilih:</span><div id="pm-sl"></div></div>
+    <div class="pm-body" id="pm-body"><div class="pm-ld"><div class="lr" style="width:24px;height:24px;border-width:2px;"></div>Rendering preview...</div></div>
+    <div class="pm-foot"><div class="pm-prog" id="pm-prog"></div><div class="pm-btns"><button class="pm-btn pm-cancel" onclick="closePM()">Batal</button><button class="pm-btn pm-dl" onclick="downloadPDF()">⬇ Download PDF</button></div></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <nav class="sb">
+    <div class="sbt"><div class="sb-tag">CMBCR</div><div class="sb-logo">Analytics<br>Dashboard</div><div class="sb-fn" id="sb-fn">—</div></div>
+    <div class="sb-body"><div class="sb-sec">Brands</div><div id="bnav"></div></div>
+  </nav>
+  <div class="topbar">
+    <div><div class="tb-ti" id="tb-ti">Dashboard</div><div class="tb-cr" id="tb-cr">CMBCR Analytics</div></div>
+    <div class="tb-r"><button class="btn btn-ac" onclick="doPrint()">⬇ Export PDF</button><button class="btn" onclick="location.reload()">↑ Upload Baru</button></div>
+  </div>
+  <div class="main"><div id="bpages"></div></div>
+</div>
+
+<script>
+// ═══════════════════════════════════
+//  PALETTE & COLORS
+// ═══════════════════════════════════
+const PAL=['#1a6bff','#7c3aed','#00b59c','#d97706','#dc2626','#db2777','#0284c7','#16a34a','#ea580c','#6366f1','#0891b2','#65a30d','#9333ea','#f59e0b'];
+const BCLR={'Jimbaran Hub':'#1a6bff','Colabo':'#00b59c','Jimbaran Hijau':'#16a34a','Natadesa':'#d97706','Tennants':'#7c3aed'};
+const CCLR={'Instagram':'#e4405f','Tiktok':'#2dd4bf','Youtube':'#ef4444','PR & Media':'#1a6bff','Sales':'#00b59c','Leads':'#d97706','GMV Matrics':'#7c3aed','SAIA':'#0284c7','Ragi':'#ea580c','Padel':'#4ecdc4','Biosphere':'#16a34a','Report':'#6366f1'};
+function bc(b){return BCLR[b]||'#1a6bff';}
+function cc(c){return CCLR[c]||PAL[4];}
+function pc(i){return PAL[i%PAL.length];}
+
+// ═══════════════════════════════════
+//  DATA ENGINE
+// ═══════════════════════════════════
+const DE={
+  fileName:'',raw:[],entries:[],brands:[],channels:[],
+  MONTHS:['January','February','March','April','May','June','July','August','September','October','November','December'],
+  SHORT:['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'],
+  mCols:{},wkLabels:[],wkToMonth:{}, // map wkLabel -> month name
+
+  isRpM:m=>['budget','revenue','spend','income'].some(k=>m.toLowerCase().includes(k)),
+  skipR:m=>['avg spend'].some(k=>m.toLowerCase().includes(k)), // allow 'first-page' rows
+  numV(v){if(!v&&v!==0)return 0;const s=String(v).replace(/[Rp,\s]/g,'').trim();const n=parseFloat(s);return isNaN(n)?0:Math.abs(n);},
+  isTV(v){if(!v)return false;const s=String(v).trim();if(!s||s==='nan'||s==='-')return false;const n=this.numV(v);return n===0&&s.length>2&&!/^\d+(\.\d+)?$/.test(s.replace(/[Rp,.\s%]/g,''));},
+
+  parse(wb){
+    const sh=wb.Sheets[wb.SheetNames[0]];
+    this.raw=XLSX.utils.sheet_to_json(sh,{header:1,defval:null,raw:true});
+    const hdr=this.raw[0]||[];const wkR=this.raw[1]||[];
+    this.mCols={};this.wkLabels=[];this.wkToMonth={};
+    this.MONTHS.forEach(m=>{
+      const mc=hdr.indexOf(m);if(mc<0)return;
+      let end=hdr.length;this.MONTHS.forEach(m2=>{const i2=hdr.indexOf(m2);if(i2>mc&&i2<end)end=i2;});
+      const wks=[];
+      for(let c=mc;c<end;c++){
+        const wv=wkR[c];if(!wv)continue;const ws=String(wv).trim();
+        if(ws.match(/^W\d/i)){
+          wks.push({col:c,label:ws});
+          if(!this.wkLabels.includes(ws))this.wkLabels.push(ws);
+          this.wkToMonth[ws]=m;
+        }
+      }
+      this.mCols[m]={mc,wks};
+    });
+    this.entries=[];let cBr='',cCh='';
+    for(let r=2;r<this.raw.length;r++){
+      const row=this.raw[r];if(!row)continue;
+      if(row[0]&&String(row[0]).trim()&&String(row[0]).trim()!=='Brand')cBr=String(row[0]).trim();
+      if(row[1]&&String(row[1]).trim()&&String(row[1]).trim()!=='Category')cCh=String(row[1]).trim();
+      const met=row[2]?String(row[2]).trim():'';
+      if(!met||!cBr||met==='Master Perfromance')continue;if(this.skipR(met))continue;
+      const brand=cBr==='Tenants'?'Tennants':cBr;
+      const rv={};
+      this.wkLabels.forEach(wl=>{this.MONTHS.forEach(m=>{const mc=this.mCols[m];if(!mc)return;const wc=mc.wks.find(w=>w.label===wl);if(!wc)return;const v=row[wc.col];if(v!==null&&v!==undefined){const vs=String(v).trim();if(vs&&vs!=='nan'&&vs!=='0')rv[wl]=v;}});});
+      const mT={};const wkD={};let hasNum=false;
+      this.MONTHS.forEach(m=>{const mc=this.mCols[m];if(!mc)return;let tot=0;mc.wks.forEach(wc=>{const wv=this.numV(row[wc.col]);tot+=wv;wkD[wc.label]=(wkD[wc.label]||0)+wv;});mT[m]=tot;if(tot>0)hasNum=true;});
+      const samp=Object.values(rv).slice(0,4);
+      // isText: majority of values are text (not numeric)
+      const numSamp=samp.filter(v=>!this.isTV(v)&&this.numV(v)>0).length;
+      const txtSamp=samp.filter(v=>this.isTV(v)).length;
+      const isText=txtSamp>0&&numSamp===0; // purely text row
+      const hasMixed=numSamp>0&&txtSamp>0; // mixed: has both
+      if(!hasNum&&!isText&&!hasMixed)continue;
+      this.entries.push({brand,ch:cCh,met,mT,wkD,allM:this.MONTHS.map(m=>mT[m]||0),isRp:this.isRpM(met),isText,rv});
+    }
+    this.brands=[...new Set(this.entries.map(e=>e.brand))].filter(b=>b&&b!=='Brand');
+    this.channels=[...new Set(this.entries.map(e=>e.ch))].filter(c=>c);
+  },
+
+  bChs(b){return[...new Set(this.entries.filter(e=>e.brand===b).map(e=>e.ch))];},
+  numE(b,ch){return this.entries.filter(e=>e.brand===b&&e.ch===ch&&!e.isText);}, // includes hasMixed
+  txtE(b,ch){return this.entries.filter(e=>e.brand===b&&e.ch===ch&&e.isText);},
+  bE(b){return this.entries.filter(e=>e.brand===b);},
+  byCh2(rows){const o={};rows.forEach(r=>{if(!o[r.ch])o[r.ch]=[];o[r.ch].push(r);});return o;},
+  sumM(rows,m){return rows.reduce((s,r)=>s+(r.mT[m]||0),0);},
+  sumW(rows,wl){return rows.reduce((s,r)=>s+(r.wkD[wl]||0),0);},
+  sumT(rows){return rows.reduce((s,r)=>s+r.allM.reduce((a,b)=>a+b,0),0);},
+  grow(a,b){if(!b)return 0;return((a-b)/Math.abs(b)*100).toFixed(1);},
+  wksMo(m){return(this.mCols[m]?.wks||[]).map(w=>w.label);},
+  // Group weeks by month for table headers (img1 fix)
+  groupWksByMonth(keys){
+    const groups={};const order=[];
+    keys.forEach(wl=>{const m=this.wkToMonth[wl]||'?';if(!groups[m]){groups[m]=[];order.push(m);}groups[m].push(wl);});
+    return order.map(m=>({month:m,wks:groups[m]}));
+  },
+};
+
+// ═══════════════════════════════════
+//  FORMAT
+// ═══════════════════════════════════
+function fN(n){if(!n||n===0)return'—';if(n>=1e9)return(n/1e9).toFixed(2)+'B';if(n>=1e6)return(n/1e6).toFixed(1)+'Jt';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return Math.round(n).toLocaleString('id-ID');}
+function fC(n){if(!n||n===0)return'—';return'Rp '+Math.round(n).toLocaleString('id-ID');}
+function fD(n,rp){if(!n||n===0)return'—';return rp?fC(n):Math.round(n).toLocaleString('id-ID');}
+function fA(n,rp){return rp?fC(n):fN(n);}
+
+function deltaHTML(cur,prev,rp){
+  if(!cur&&!prev)return'<td class="mn">—</td>';
+  const p=parseFloat(DE.grow(cur,prev));
+  const cls=p>0?'up':p<0?'dn':'fl';const arr=p>0?'▲':p<0?'▼':'→';const sign=p>0?'+':'';
+  return`<td><div class="dc"><div class="dv2 ${p>0?'vp':p<0?'vn':''}">${fD(cur,rp)}</div><div class="dp ${cls}">${arr}${sign}${p}%</div></div></td>`;
+}
+
+// ═══════════════════════════════════
+//  CHART ENGINE
+// ═══════════════════════════════════
+const CX={};
+Chart.defaults.color='#6b7280';Chart.defaults.borderColor='rgba(0,0,0,.06)';Chart.defaults.font.family='Inter';
+const BO={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{size:9},maxRotation:60}},y:{grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{size:9},callback:v=>fN(v)}}}};
+function kc(id){if(CX[id]){CX[id].destroy();delete CX[id];}}
+function mkLine(id,labels,ds,opts){kc(id);const el=document.getElementById(id);if(!el)return;CX[id]=new Chart(el,{type:'line',data:{labels,datasets:ds.map(d=>({tension:.4,pointRadius:3,pointHoverRadius:6,borderWidth:2,fill:false,...d}))},options:{...BO,...(opts||{})}});}
+function mkBar(id,labels,ds,stacked,opts){kc(id);const el=document.getElementById(id);if(!el)return;CX[id]=new Chart(el,{type:'bar',data:{labels,datasets:ds.map(d=>({borderRadius:3,...d}))},options:{...BO,scales:{x:{stacked:!!stacked,grid:{display:false},ticks:{font:{size:9},maxRotation:60}},y:{stacked:!!stacked,grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{size:9},callback:v=>fN(v)}}},...(opts||{})}});}
+
+// ═══════════════════════════════════
+//  METRIC TOGGLES (img4: add clear all)
+// ═══════════════════════════════════
+const MTS={};
+function getMTS(cid,n){if(!MTS[cid])MTS[cid]=new Set([...Array(n).keys()]);return MTS[cid];}
+function toggleMet(cid,i,n){const s=getMTS(cid,n);s.has(i)?s.delete(i):s.add(i);refreshTog(cid,n);}
+function resetMet(cid,n){MTS[cid]=new Set([...Array(n).keys()]);refreshTog(cid,n);}
+function clearAllMet(cid,n){MTS[cid]=new Set();refreshTog(cid,n);}
+function refreshTog(cid,n){
+  const wrap=document.getElementById('mtw-'+cid);
+  if(wrap){const s=MTS[cid]||new Set();wrap.querySelectorAll('.mtog').forEach((el,i)=>{const on=s.has(i);el.classList.toggle('on',on);el.classList.toggle('off',!on);el.style.borderColor=on?el.dataset.color:'transparent';el.style.color=on?el.dataset.color:'var(--t4)';});}
+  const ch=CX[cid];if(!ch)return;
+  const s=getMTS(cid,n);ch.data.datasets.forEach((_,i)=>ch.setDatasetVisibility(i,s.has(i)));ch.update();
+}
+
+// ═══════════════════════════════════
+//  FILTER STATE PER BRAND
+// ═══════════════════════════════════
+const BFS={};
+function getBFS(id){return BFS[id]||(BFS[id]={mode:'week',mo:''});}
+function getCtx(id){
+  const mo=getBFS(id).mo||'';
+  const keys=mo?DE.wksMo(mo):DE.wkLabels;
+  return{isWk:true,labels:keys.map(w=>w.split('|')[0].trim()),keys};
+}
+function getSum(id,rows){
+  const{isWk,keys}=getCtx(id);
+  return keys.reduce((s,k)=>s+(isWk?rows.reduce((a,r)=>a+(r.wkD[k]||0),0):DE.sumM(rows,k)),0);
+}
+
+// ═══════════════════════════════════
+//  BUILD BRAND PAGES
+// ═══════════════════════════════════
+// Funnel config per brand (editable)
+const FUNNEL_CONF={};
+const FUNNEL_DEFAULT=[
+  {n:'Reach / Impression',kw:['reach','impression'],c:'#1a6bff'},
+  {n:'Traffic / Leads In',kw:['traffic lead','total leads in'],c:'#7c3aed'},
+  {n:'Positive Leads',kw:['positive lead'],c:'#0284c7'},
+  {n:'Warm Leads',kw:['warm lead'],c:'#00b59c'},
+  {n:'Hot Leads',kw:['hot lead'],c:'#d97706'},
+  {n:'Deals / Closed',kw:['deal'],c:'#16a34a'},
+  {n:'Revenue',kw:['revenue'],c:'#db2777'},
+];
+
+
+// ── Month grouping for chart x-axis ──
+function buildGroupedLabels(keys){
+  return keys.map(w=>w.split('|')[0].trim());
+}
+function buildMonthAnnotations(keys){
+  const ann={};let prevM='';
+  keys.forEach((wl,i)=>{
+    const m=DE.wkToMonth[wl]||'';
+    if(m!==prevM&&i>0){
+      ann['ml'+i]={type:'line',xMin:i-0.5,xMax:i-0.5,
+        borderColor:'rgba(0,0,0,.15)',borderWidth:1.5,borderDash:[3,3],
+        label:{content:m.slice(0,3),display:true,position:'start',
+          backgroundColor:'rgba(26,107,255,.07)',color:'#374151',
+          font:{size:8,weight:'bold'},padding:{x:3,y:2},borderRadius:3}};
+    }
+    prevM=m;
+  });
+  return ann;
+}
+function getMonthlyTotals(id,numRows){
+  const mo=getBFS(id).mo||'';
+  const months=mo?[mo]:DE.MONTHS;
+  return months.map(m=>{
+    const wks=DE.wksMo(m);
+    const total=wks.reduce((s,wl)=>s+numRows.reduce((a,r)=>a+(r.wkD[wl]||0),0),0);
+    return{month:m,short:m.slice(0,3),wks,total};
+  }).filter(g=>g.wks.length&&g.total>0);
+}
+// Print function — expand ALL content before printing
+// PDF: Convert canvas charts to PNG images before printing
+function canvasToImg(pg){
+  if(!pg)return;
+  pg.querySelectorAll('canvas').forEach(canvas=>{
+    try{
+      // Force chart to render at current size
+      const w=Math.max(canvas.offsetWidth||300,300);
+      const h=Math.max(canvas.offsetHeight||160,60);
+      const img=document.createElement('img');
+      img.src=canvas.toDataURL('image/png',1.0);
+      img.className='print-canvas-img';
+      img.style.cssText='display:block;width:'+w+'px;max-width:100%;height:auto;max-height:200px;object-fit:contain;';
+      canvas.after(img);
+      canvas.classList.add('canvas-hidden-print');
+    }catch(e){/* skip canvas that can't export */}
+  });
+}
+function restoreCanvas(pg){
+  if(!pg)return;
+  pg.querySelectorAll('.print-canvas-img').forEach(i=>i.remove());
+  pg.querySelectorAll('.canvas-hidden-print').forEach(c=>c.classList.remove('canvas-hidden-print'));
+}
+
+function doPrintSection(tab,id){
+  const pg=document.getElementById('page-'+id);if(!pg)return;
+  // Render content first
+  if(tab==='list')rListData(id);
+  if(tab==='cmp'){setupCSels(id);rCmp(id);}
+  if(tab==='ov'){rSummary(id);pg.querySelectorAll('.ch-body').forEach(b=>b.classList.add('open'));}
+  // Show only target tab
+  const all=[...pg.querySelectorAll('.tabc')];
+  all.forEach(t=>{t.dataset.pv=t.style.display;t.style.display='none';});
+  const tgt=document.getElementById('tc-'+tab+'-'+id);
+  if(tgt)tgt.style.display='block';
+  // Wait for charts to fully render then convert and print
+  setTimeout(()=>{
+    canvasToImg(pg);
+    setTimeout(()=>{
+      window.print();
+      // Restore after print dialog closes
+      setTimeout(()=>{
+        restoreCanvas(pg);
+        all.forEach(t=>{t.style.display=t.dataset.pv!=null?t.dataset.pv:'';});
+      },500);
+    },200);
+  },600);
+}
+
+function doPrint(){
+  const ap=document.querySelector('.page.active');if(!ap)return;
+  const id=ap.id.replace('page-','');
+  rSummary(id);
+  ap.querySelectorAll('.ch-body').forEach(b=>b.classList.add('open'));
+  rListData(id);setupCSels(id);rCmp(id);
+  const all=[...ap.querySelectorAll('.tabc')];
+  all.forEach(t=>{t.dataset.pv=t.style.display;t.style.display='block';});
+  setTimeout(()=>{
+    canvasToImg(ap);
+    setTimeout(()=>{
+      window.print();
+      setTimeout(()=>{
+        restoreCanvas(ap);
+        all.forEach(t=>{t.style.display=t.dataset.pv!=null?t.dataset.pv:'';});
+      },500);
+    },200);
+  },700);
+}
+
+// Overview summary: pie chart distribution + monthly trend all channels
+const SUM_VIEW={}; // {id: 'all'|'mkt'|'sales'}
+const MKT_CHS=['Instagram','Tiktok','Youtube','PR & Media'];
+const SALES_CHS=['Leads','Sales','Report','GMV Matrics'];
+
+function setSumView(id,view){
+  SUM_VIEW[id]=view;
+  // Update button states
+  ['all','mkt','sales'].forEach(v=>{
+    const btn=document.getElementById('sum-btn-'+v+'-'+id);
+    if(btn){btn.classList.toggle('active',v===view);btn.style.background=v===view?'var(--ac)':'';btn.style.color=v===view?'#fff':'';}
+  });
+  rSummary(id);
+}
+
+function rSummary(id){
+  const brand=DE.brands.find(b=>'bp-'+b.replace(/[\s&]/g,'-').toLowerCase()===id);if(!brand)return;
+  const view=SUM_VIEW[id]||'all';
+  let chs=DE.bChs(brand);
+  if(view==='mkt')chs=chs.filter(c=>MKT_CHS.some(m=>c.toLowerCase().includes(m.toLowerCase())));
+  else if(view==='sales')chs=chs.filter(c=>SALES_CHS.some(m=>c.toLowerCase().includes(m.toLowerCase())));
+  const label=view==='mkt'?'Marketing':view==='sales'?'Sales':'Semua Channel';
+  const ptEl=document.getElementById('sum-pie-title-'+id);if(ptEl)ptEl.textContent='Distribusi — '+label;
+  const ttEl=document.getElementById('sum-trend-title-'+id);if(ttEl)ttEl.textContent='Tren '+label+' — Bulanan';
+  // PIE
+  const pieEl=document.getElementById('c-sum-pie-'+id);
+  if(pieEl){
+    kc('c-sum-pie-'+id);
+    const chTotals=chs.map(ch=>({ch,v:DE.sumT(DE.numE(brand,ch)),c:cc(ch)})).filter(x=>x.v>0);
+    if(chTotals.length){
+      CX['c-sum-pie-'+id]=new Chart(pieEl,{type:'doughnut',
+        data:{labels:chTotals.map(x=>x.ch),datasets:[{data:chTotals.map(x=>x.v),backgroundColor:chTotals.map(x=>x.c+'cc'),borderWidth:2,borderColor:'#fff',hoverOffset:6}]},
+        options:{responsive:true,maintainAspectRatio:false,cutout:'55%',
+          plugins:{legend:{position:'right',labels:{font:{size:9},padding:6}},
+            tooltip:{callbacks:{label:ctx=>{const tot=chTotals.reduce((s,x)=>s+x.v,0);return ctx.label+': '+fN(ctx.raw)+' ('+(ctx.raw/tot*100).toFixed(1)+'%)';}}}}
+        }});
+    }
+  }
+  // TREND
+  const trendEl=document.getElementById('c-sum-trend-'+id);
+  if(trendEl){
+    kc('c-sum-trend-'+id);
+    const ds=chs.map(ch=>{
+      const rows=DE.numE(brand,ch);
+      const vals=DE.MONTHS.map(m=>DE.sumM(rows,m));
+      if(vals.every(v=>v===0))return null;
+      return{label:ch,data:vals,borderColor:cc(ch),backgroundColor:cc(ch)+'18',tension:.4,borderWidth:2,fill:false,pointRadius:3};
+    }).filter(Boolean);
+    if(ds.length){
+      CX['c-sum-trend-'+id]=new Chart(trendEl,{type:'line',
+        data:{labels:DE.SHORT,datasets:ds},
+        options:{responsive:true,maintainAspectRatio:false,
+          plugins:{legend:{position:'top',labels:{font:{size:9},padding:8,usePointStyle:true}}},
+          scales:{x:{grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{size:8}}},
+            y:{grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{size:9},callback:v=>fN(v)}}}}});
+    }
+  }
+}
+
+function buildBrandPages(){
+  const cont=document.getElementById('bpages');cont.innerHTML='';
+  DE.brands.forEach(brand=>{
+    const id='bp-'+brand.replace(/[\s&]/g,'-').toLowerCase();
+    const chs=DE.bChs(brand);
+    if(!FUNNEL_CONF[id])FUNNEL_CONF[id]=JSON.parse(JSON.stringify(FUNNEL_DEFAULT));
+
+    const pg=document.createElement('div');pg.className='page';pg.id='page-'+id;
+
+    // Channel HTML — each channel section
+    const chHTML=chs.map((ch,ci)=>`
+      <div class="ch-sec" id="chs-${id}-${ci}">
+        <div class="ch-hdr" onclick="toggleCh('${id}',${ci})">
+          <div class="ch-dot" style="background:${cc(ch)};box-shadow:0 0 6px ${cc(ch)}44;"></div>
+          <div class="ch-name" style="color:${cc(ch)}">${ch}</div>
+          <div class="ch-kpis" id="ckpi-${id}-${ci}"></div>
+          <div class="ch-arr" id="carr-${id}-${ci}">▾</div>
+        </div>
+        <div class="ch-body" id="cbody-${id}-${ci}">
+          <div style="display:grid;grid-template-columns:180px 1fr;gap:12px;margin-bottom:10px;">
+            <div class="cbox" style="margin-bottom:0;">
+              <div class="cbox-title" style="color:${cc(ch)}">Distribusi</div>
+              <div class="cw" style="height:200px;"><canvas id="c-ch-pie-${id}-${ci}"></canvas></div>
+            </div>
+            <div class="cbox" style="margin-bottom:0;">
+              <div class="cbox-title" style="color:${cc(ch)}">${ch.toUpperCase()} — TREN</div>
+              <div class="cw h200"><canvas id="c-${id}-${ci}"></canvas></div>
+              <div id="mtw-c-${id}-${ci}"></div>
+            </div>
+          </div>
+          <div class="tc">
+            <div class="th2"><h4>DATA ${ch.toUpperCase()}</h4></div>
+            <div class="ts"><table class="dt" id="nt-${id}-${ci}"></table></div>
+          </div>
+          <div id="txts-${id}-${ci}"></div>
+        </div>
+      </div>`).join('');
+
+    const numMets=[...new Set(DE.bE(brand).filter(e=>!e.isText).map(e=>e.met))];
+
+    pg.innerHTML=`
+      <div class="print-brand-hdr">
+        <h2 style="color:${bc(brand)}">${brand}</h2>
+        <p>CMBCR Dashboard Analytics &middot; ${DE.fileName}</p>
+      </div>
+      <div class="btbar" id="btbar-${id}">
+        <div class="btab active" onclick="bTab('${id}','ov',this)">Overview</div>
+        <div class="btab" onclick="bTab('${id}','cmp',this)">Perbandingan &amp; Insights</div>
+        <div class="btab" onclick="bTab('${id}','list',this)">List Data</div>
+      </div>
+
+      <!-- OVERVIEW TAB -->
+      <div class="tabc active" id="tc-ov-${id}">
+        <div class="fb">
+          <span class="fl">Filter Bulan:</span>
+          <select class="fs" id="fm-${id}" onchange="applyF('${id}')"><option value="">Semua Bulan</option></select>
+          <button class="frs" onclick="rstF('${id}')">Reset</button>
+          <button class="btn btn-ac print-hide" style="margin-left:auto;padding:5px 12px;font-size:10px;" onclick="doPrintSection('ov','${id}')">⬇ Export PDF</button>
+        </div>
+        <!-- SUMMARY ROW: Marketing vs Sales split -->
+        <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;" id="sum-view-btns-${id}">
+          <span style="font-size:11px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:1px;">Tampilkan:</span>
+          <button class="btn active" id="sum-btn-all-${id}" onclick="setSumView('${id}','all')" style="font-size:10px;padding:4px 12px;">Semua</button>
+          <button class="btn" id="sum-btn-mkt-${id}" onclick="setSumView('${id}','mkt')" style="font-size:10px;padding:4px 12px;">🎯 Marketing</button>
+          <button class="btn" id="sum-btn-sales-${id}" onclick="setSumView('${id}','sales')" style="font-size:10px;padding:4px 12px;">💼 Sales</button>
+        </div>
+        <div style="display:grid;grid-template-columns:300px 1fr;gap:14px;margin-bottom:16px;">
+          <div class="cbox" style="margin-bottom:0;">
+            <div class="cbox-title" id="sum-pie-title-${id}">Distribusi per Channel</div>
+            <div class="cw" style="height:220px;"><canvas id="c-sum-pie-${id}"></canvas></div>
+          </div>
+          <div class="cbox" style="margin-bottom:0;">
+            <div class="cbox-title" id="sum-trend-title-${id}">Tren Semua Channel — Bulanan</div>
+            <div class="cw h220"><canvas id="c-sum-trend-${id}"></canvas></div>
+          </div>
+        </div>
+        <div id="chsecs-${id}">${chHTML}</div>
+      </div>
+
+      <!-- COMPARISON + INSIGHTS TAB -->
+      <div class="tabc" id="tc-cmp-${id}">
+        <div class="sl">Perbandingan <span>Comparison Engine</span><button class="btn btn-ac print-hide" style="margin-left:auto;padding:5px 12px;font-size:10px;" onclick="doPrintSection('cmp','${id}')">⬇ Export PDF</button></div>
+        <div class="fb" style="position:sticky;top:calc(var(--topH) + 42px);z-index:100;border-radius:0;margin-left:-20px;margin-right:-20px;padding-left:20px;padding-right:20px;border-left:none;border-right:none;border-top:none;">
+          <span class="fl">Jenis:</span>
+          <select class="fs" id="ct-${id}" onchange="setupCSels('${id}');rCmp('${id}')">
+            <option value="week">Week vs Week</option>
+            <option value="month">Month vs Month</option>
+          </select>
+          <span class="fl" id="cla-${id}">Minggu A:</span>
+          <select class="fs" id="ca-${id}" onchange="rCmp('${id}')"></select>
+          <span class="fl" id="clb-${id}">Minggu B:</span>
+          <select class="fs" id="cb-${id}" onchange="rCmp('${id}')"></select>
+          <span class="fl" id="cch-lbl-${id}">Channel:</span>
+          <select class="fs" id="cch-${id}" onchange="rCmp('${id}')"><option value="">Semua</option>${chs.map(c=>`<option value="${c}">${c}</option>`).join('')}</select>
+          <span class="fl" id="cper-lbl-${id}" style="display:none">Dari:</span>
+          <select class="fs" id="cper-${id}" style="display:none" onchange="rCmp('${id}')"><option value="">Semua</option></select>
+          <span class="fl" id="cper2-lbl-${id}" style="display:none">s/d:</span>
+          <select class="fs" id="cper2-${id}" style="display:none" onchange="rCmp('${id}')"><option value="">Semua</option></select>
+          <span class="fl">Metrik:</span>
+          <select class="fs" id="cm-${id}" onchange="rCmp('${id}')"><option value="">Semua</option></select>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 280px;gap:12px;margin-bottom:12px;">
+          <div class="vcbox" style="margin-bottom:0">
+            <div class="cbox-title" id="cmpt-${id}">Chart Perbandingan</div>
+            <div class="cw h240"><canvas id="c-cmp-${id}"></canvas></div>
+          </div>
+          <div class="vcbox" style="margin-bottom:0">
+            <div class="cbox-title">Proporsi A vs B</div>
+            <div class="cw" style="height:220px;display:flex;align-items:center;justify-content:center;">
+              <canvas id="c-pie-${id}"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="vtbox">
+          <div class="th2"><h4>Detail Perbandingan</h4></div>
+          <div class="ts"><table class="dt" id="ctbl-${id}"></table></div>
+        </div>
+
+        <div class="dv"></div>
+        <!-- LIVE INSIGHTS (updates with comparison filter) -->
+        <div class="sl">Insights <span>Live — ikut filter perbandingan</span></div>
+        <div id="ins-${id}" class="ig"></div>
+
+      </div>
+
+      <!-- LIST DATA TAB -->
+      <div class="tabc" id="tc-list-${id}">
+        <div class="sl">List Data <span>MoM Delta per Channel</span><button class="btn btn-ac print-hide" style="margin-left:auto;padding:5px 12px;font-size:10px;" onclick="doPrintSection('list','${id}')">⬇ Export PDF</button></div>
+        <div id="list-content-${id}"></div>
+      </div>
+    `;
+    cont.appendChild(pg);
+
+    // Setup selects
+    const fmEl=document.getElementById('fm-'+id);
+    if(fmEl)fmEl.innerHTML='<option value="">Semua</option>'+DE.MONTHS.map(m=>`<option value="${m}">${m}</option>`).join('');
+    // IMG5 FIX: Metrik filter grouped by channel
+    const cmEl=document.getElementById('cm-'+id);
+    if(cmEl){
+      let opts='<option value="">Semua</option>';
+      chs.forEach(ch=>{
+        const chMets=[...new Set(DE.numE(brand,ch).map(e=>e.met))];
+        if(!chMets.length)return;
+        opts+=`<optgroup label="── ${ch} ──">${chMets.map(m=>`<option value="${m}">${m}</option>`).join('')}</optgroup>`;
+      });
+      cmEl.innerHTML=opts;
+    }
+    setupCSels(id);
+    setTimeout(()=>{toggleCh(id,0,true);},60);
+  });
+}
+
+// ═══════════════════════════════════
+//  SETUP COMPARISON SELECTS
+// ═══════════════════════════════════
+function setupCSels(id){
+  const brand=DE.brands.find(b=>'bp-'+b.replace(/[\s&]/g,'-').toLowerCase()===id);if(!brand)return;
+  const chs=DE.bChs(brand);const type=document.getElementById('ct-'+id)?.value||'week';
+  const opts=type==='week'?DE.wkLabels:type==='channel'?chs:DE.MONTHS;
+  const lbl=type==='week'?'Minggu':type==='channel'?'Channel':'Bulan';
+  const la=document.getElementById('cla-'+id);const lb=document.getElementById('clb-'+id);
+  const sa=document.getElementById('ca-'+id);const sb=document.getElementById('cb-'+id);
+  if(la)la.textContent=lbl+' A:';if(lb)lb.textContent=lbl+' B:';
+  const ca=sa?.value,cb2=sb?.value;
+  if(sa)sa.innerHTML=opts.map(o=>`<option value="${o}">${o}</option>`).join('');
+  if(sb)sb.innerHTML=opts.map(o=>`<option value="${o}">${o}</option>`).join('');
+  if(sa&&ca&&opts.includes(ca))sa.value=ca;
+  if(sb){if(cb2&&opts.includes(cb2))sb.value=cb2;else if(opts.length>1)sb.value=opts[1];}
+  // Show/hide channel filter vs periode filter based on type
+  const cchLbl=document.getElementById('cch-lbl-'+id);const cchSel=document.getElementById('cch-'+id);
+  const cperLbl=document.getElementById('cper-lbl-'+id);const cperSel=document.getElementById('cper-'+id);
+  const isChVsCh=type==='channel';
+  if(cchLbl)cchLbl.style.display=isChVsCh?'none':'';
+  if(cchSel)cchSel.style.display=isChVsCh?'none':'';
+  if(cperLbl)cperLbl.style.display=isChVsCh?'':'none';
+  if(cperSel){
+    cperSel.style.display=isChVsCh?'':'none';
+    if(isChVsCh&&!cperSel.options.length){
+      cperSel.innerHTML='<option value="">Semua Periode</option>'+DE.MONTHS.map(m=>`<option value="${m}">${m}</option>`).join('');
+    }
+  }
+}
+
+// ═══════════════════════════════════
+//  CHANNEL TOGGLE & RENDER
+// ═══════════════════════════════════
+function toggleCh(id,ci,force){
+  const body=document.getElementById(`cbody-${id}-${ci}`);const arr=document.getElementById(`carr-${id}-${ci}`);
+  if(!body)return;
+  const open=body.classList.contains('open');
+  if(force||!open){body.classList.add('open');if(arr)arr.classList.add('open');rCh(id,ci);}
+  else{body.classList.remove('open');if(arr)arr.classList.remove('open');}
+}
+
+function rKpis(id,ci){
+  const brand=DE.brands.find(b=>'bp-'+b.replace(/[\s&]/g,'-').toLowerCase()===id);if(!brand)return;
+  const chs=DE.bChs(brand);const ch=chs[ci];if(!ch)return;
+  const numR=DE.numE(brand,ch);
+  const el=document.getElementById(`ckpi-${id}-${ci}`);if(!el)return;
+  const kws=[{k:'reach',l:'Reach'},{k:'revenue',l:'Revenue'},{k:'interaction',l:'Interaksi'},{k:'views',l:'Views'},{k:'lead',l:'Leads'},{k:'transaction',l:'Trans'},{k:'follower',l:'Followers'}];
+  el.innerHTML=kws.map(kw=>{
+    const rows=numR.filter(r=>r.met.toLowerCase().includes(kw.k));const t=getSum(id,rows);if(!t)return'';
+    return`<div class="ch-kpi"><div class="ch-kl">${kw.l}</div><div class="ch-kv" style="color:${cc(ch)}">${rows[0]?.isRp?fC(t):fN(t)}</div></div>`;
+  }).filter(Boolean).slice(0,5).join('');
+}
+
+function rCh(id,ci){
+  const brand=DE.brands.find(b=>'bp-'+b.replace(/[\s&]/g,'-').toLowerCase()===id);if(!brand)return;
+  const chs=DE.bChs(brand);const ch=chs[ci];if(!ch)return;
+  const numR=DE.numE(brand,ch);
+  // txtR includes pure text AND mixed (has text values in rv)
+  const txtR=[...DE.txtE(brand,ch),...DE.numE(brand,ch).filter(r=>Object.values(r.rv).some(v=>DE.isTV(v)))];
+  rKpis(id,ci);
+
+  const{labels,keys,isWk}=getCtx(id);
+  const cid=`c-${id}-${ci}`;
+  const mets=numR.map(r=>r.met);const cols=mets.map((_,mi)=>pc(mi));
+  const active=getMTS(cid,mets.length);
+  const ds=numR.map((r,mi)=>{
+    const vals=isWk?keys.map(wl=>r.wkD[wl]||0):keys.map(m=>r.mT[m]||0);
+    if(vals.every(v=>v===0))return null;
+    return{label:r.met,data:vals,borderColor:cols[mi],backgroundColor:cols[mi]+'18',tension:.4,borderWidth:2,pointRadius:3,fill:false,hidden:!active.has(mi)};
+  }).filter(Boolean);
+  const{keys:_k}=getCtx(id);
+  // Per-channel pie chart of metric distribution
+  setTimeout(()=>{
+    const pieChEl=document.getElementById('c-ch-pie-'+id+'-'+ci);
+    if(pieChEl&&numR.length){
+      kc('c-ch-pie-'+id+'-'+ci);
+      const metTots=numR.map(r=>({label:r.met,v:_k.reduce((s,wl)=>s+(r.wkD[wl]||0),0),c:pc(numR.indexOf(r))})).filter(x=>x.v>0).slice(0,10);
+      if(metTots.length)CX['c-ch-pie-'+id+'-'+ci]=new Chart(pieChEl,{type:'doughnut',
+        data:{labels:metTots.map(x=>x.label),datasets:[{data:metTots.map(x=>x.v),backgroundColor:metTots.map(x=>x.c+'cc'),borderWidth:2,borderColor:'#fff'}]},
+        options:{responsive:true,maintainAspectRatio:false,cutout:'50%',
+          plugins:{legend:{position:'bottom',labels:{font:{size:8},padding:3,boxWidth:8,boxHeight:8,useBorderRadius:true,borderRadius:2}},tooltip:{callbacks:{label:ctx=>{const tot=metTots.reduce((s,x)=>s+x.v,0);return ctx.label+': '+fN(ctx.raw)+' ('+(ctx.raw/tot*100).toFixed(0)+'%)';}}}}
+        }});
+    }
+  },50);
+  const gLabels=buildGroupedLabels(_k);
+  kc(cid);const cEl=document.getElementById(cid);
+  if(cEl&&ds.length){CX[cid]=new Chart(cEl,{type:'line',data:{labels:gLabels,datasets:ds},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:'rgba(0,0,0,.04)'},border:{display:false},ticks:{font:{size:8},maxRotation:0,autoSkip:false,
+          padding:2,
+          callback:function(val,i){
+            const wl=_k[i]||'';const m=DE.wkToMonth[wl]||'';const lbl=wl.split('|')[0].trim();
+            // Return array: week label first line, month label second line (only on first week of month)
+            const isFirst=(i===0)||(i>0&&DE.wkToMonth[_k[i-1]]!==m);
+            return isFirst?[lbl,m.toUpperCase()]:lbl;
+          }}},
+        y:{grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{size:9},callback:v=>fN(v)}}}
+    }});}
+
+  // Metric toggles with Clear All button (img4 fix)
+  const mtwEl=document.getElementById(`mtw-c-${id}-${ci}`);
+  if(mtwEl&&mets.length){
+    mtwEl.innerHTML=`<div class="mtog-wrap" id="mtw-${cid}">
+      ${mets.map((m,i)=>`<div class="mtog ${active.has(i)?'on':'off'}" onclick="toggleMet('c-${id}-${ci}',${i},${mets.length})" data-color="${cols[i]}" style="color:${active.has(i)?cols[i]:'var(--t4)'};border-color:${active.has(i)?cols[i]:'transparent'};"><div class="mchk"></div>${m}</div>`).join('')}
+      <div class="mtog-btns">
+        <button class="mtog-rst" onclick="resetMet('c-${id}-${ci}',${mets.length})">Tampilkan Semua</button>
+        <button class="mtog-clr" onclick="clearAllMet('c-${id}-${ci}',${mets.length})">Hapus Semua</button>
+      </div>
+    </div>`;
+  }
+
+  // TRANSPOSED TABLE — rows=week (grouped by month), cols=metrics
+  const nt=document.getElementById(`nt-${id}-${ci}`);
+  if(nt){
+    if(isWk){
+      const groups=DE.groupWksByMonth(keys);
+      const allWks=groups.flatMap(g=>g.wks);
+      const metCols=numR.filter(r=>allWks.some(wl=>(r.wkD[wl]||0)>0));
+      const txtCols=txtR;
+      const thead=`<thead><tr>
+        <th class="sc" style="min-width:52px;">Bulan</th>
+        <th style="min-width:38px;color:var(--t4);">Week</th>
+        ${metCols.map(r=>`<th style="text-align:right;white-space:nowrap;font-size:9px;">${r.met}</th>`).join('')}
+        ${txtCols.map(r=>`<th style="min-width:130px;font-size:9px;">${r.met}</th>`).join('')}
+      </tr></thead>`;
+      // Build rows: group by month, show week rows, total AT BOTTOM of each month
+      const tbodyRows=[];
+      groups.forEach((g,gi)=>{
+        const mo=g.month;const moShort=mo.slice(0,3).toUpperCase();
+        // Week rows within this month
+        g.wks.forEach((wl,wi)=>{
+          const wlbl=wl.split('|')[0].trim();
+          const allWksIdx=allWks.indexOf(wl);
+          const prevWl=allWksIdx>0?allWks[allWksIdx-1]:null;
+          const wkCells=metCols.map(r=>{
+            const v=r.wkD[wl]||0;const prev=prevWl?r.wkD[prevWl]||0:null;
+            if(prev===null)return`<td class="mn" style="text-align:right;">${fD(v,r.isRp)}</td>`;
+            return deltaHTML(v,prev,r.isRp).replace('<td>','<td style="text-align:right;">');
+          }).join('');
+          const txtCells=txtCols.map(r=>{const v=r.rv[wl];return`<td style="font-size:10px;color:var(--t2);white-space:normal;line-height:1.4;">${v&&String(v).trim()&&String(v).trim()!=='nan'?String(v):''}</td>`;}).join('');
+          // Show month label only on first week of month
+          const moCell=wi===0
+            ?`<td class="sc" style="font-weight:700;color:var(--t1);vertical-align:top;" rowspan="${g.wks.length+1}">${moShort}</td>`
+            :'';
+          if(wi===0){
+            tbodyRows.push(`<tr style="border-top:2px solid rgba(26,107,255,.15);">${moCell}<td style="font-weight:600;font-size:10px;">${wlbl}</td>${wkCells}${txtCells}</tr>`);
+          } else {
+            tbodyRows.push(`<tr><td style="font-weight:600;font-size:10px;">${wlbl}</td>${wkCells}${txtCells}</tr>`);
+          }
+        });
+        // Monthly TOTAL row at BOTTOM
+        const moTotCells=metCols.map(r=>{
+          const v=g.wks.reduce((s,w)=>s+(r.wkD[w]||0),0);
+          return`<td style="text-align:right;font-weight:800;background:rgba(26,107,255,.07);color:var(--ac);border-top:1px dashed rgba(26,107,255,.3);" class="mn">${v?fD(v,r.isRp):'—'}</td>`;
+        }).join('');
+        const txtMoCells=txtCols.map(()=>'<td style="border-top:1px dashed rgba(26,107,255,.3);"></td>').join('');
+        tbodyRows.push(`<tr style="background:rgba(26,107,255,.04);">
+          <td style="font-size:9px;color:var(--ac);font-weight:800;border-top:1px dashed rgba(26,107,255,.3);">Total</td>
+          ${moTotCells}${txtMoCells}</tr>`);
+      });
+      // Grand total row at very bottom
+      const grandCells=metCols.map(r=>{const v=allWks.reduce((s,wl)=>s+(r.wkD[wl]||0),0);return`<td style="text-align:right;font-weight:800;background:rgba(26,107,255,.12);color:var(--ac);font-size:11px;" class="mn">${v?fD(v,r.isRp):'—'}</td>`;}).join('');
+      const grandTxtCells=txtCols.map(()=>'<td style="background:rgba(26,107,255,.12);"></td>').join('');
+      tbodyRows.push(`<tr style="border-top:3px solid rgba(26,107,255,.3);background:rgba(26,107,255,.08);">
+        <td class="sc" style="font-weight:800;color:var(--ac);font-size:11px;" colspan="2">TOTAL TAHUNAN</td>
+        ${grandCells}${grandTxtCells}</tr>`);
+      nt.innerHTML=thead+`<tbody>${tbodyRows.join('')||'<tr><td colspan="30" class="nodata">—</td></tr>'}</tbody>`;    } else {
+      const months=keys;
+      const thead=`<thead><tr><th class="sc">Metrik</th>${months.map(m=>`<th>${m.slice(0,3)}</th>`).join('')}<th>Total</th></tr></thead>`;
+      const tbody=numR.map(r=>{
+        const vals=months.map(m=>r.mT[m]||0);const t=vals.reduce((a,b)=>a+b,0);if(!t)return'';
+        const cells=vals.map((v,i)=>i===0?`<td class="mn">${fD(v,r.isRp)}</td>`:deltaHTML(v,vals[i-1],r.isRp)).join('');
+        return`<tr><td class="sc">${r.met}</td>${cells}<td class="mn"><b>${fD(t,r.isRp)}</b></td></tr>`;
+      }).filter(Boolean).join('');
+      nt.innerHTML=thead+`<tbody>${tbody||'<tr><td colspan="14" class="nodata">—</td></tr>'}</tbody>`;
+    }
+  }
+
+  // Text data already in table — skip separate section
+  const txts=document.getElementById(`txts-${id}-${ci}`);
+  if(txts)txts.style.display='none';
+  if(false&&txts&&txtR.length){
+    txts.innerHTML=txtR.map(r=>{
+      // Always group by month first, then by week within month
+      const moGroups=DE.groupWksByMonth(keys);
+      const moSections=moGroups.map(g=>{
+        const wkEntries=g.wks.map(wl=>{
+          const v=r.rv[wl];
+          return(v&&String(v).trim()&&String(v).trim()!=='nan')?{wl,v}:null;
+        }).filter(Boolean);
+        if(!wkEntries.length)return'';
+        const cards=wkEntries.map(e=>`
+          <div class="txt-i">
+            <div class="txt-il" style="color:var(--ac)">${e.wl.split('|')[0].trim()}</div>
+            <div class="txt-iv">${e.v}</div>
+          </div>`).join('');
+        return`<div style="margin-bottom:12px;">
+          <div style="font-size:10px;font-weight:800;color:var(--t1);text-transform:uppercase;letter-spacing:1px;padding:5px 0 6px;border-bottom:2px solid var(--b1);margin-bottom:7px;">${g.month}</div>
+          <div class="txt-g">${cards}</div>
+        </div>`;
+      }).filter(Boolean).join('');
+      if(!moSections)return'';
+      return`<div class="txtblk"><h4>${r.met}</h4>${moSections}</div>`;
+    }).filter(Boolean).join('');
+  }else if(txts)txts.innerHTML='';
+}
+
+// Inline delta (compact, for weekly grouped table)
+function deltaInline(cur,prev,rp){
+  if(!cur&&!prev)return'<td class="mn">—</td>';
+  const p=parseFloat(DE.grow(cur,prev));
+  const cls=p>0?'up':p<0?'dn':'fl';const arr=p>0?'▲':p<0?'▼':'→';const sign=p>0?'+':'';
+  return`<div class="dc"><div class="dv2 ${p>0?'vp':p<0?'vn':''}">${fD(cur,rp)}</div><div class="dp ${cls}">${arr}${sign}${p}%</div></div>`;
+}
+
+// ═══════════════════════════════════
+//  FILTER CONTROLS
+// ═══════════════════════════════════
+// chgMode removed
+function applyF(id){
+  const mode='week';
+  const mo=document.getElementById('fm-'+id)?.value||'';
+  getBFS(id).mode=mode;getBFS(id).mo=mo;
+  const brand=DE.brands.find(b=>'bp-'+b.replace(/[\s&]/g,'-').toLowerCase()===id);if(!brand)return;
+  DE.bChs(brand).forEach((_,ci)=>{
+    rKpis(id,ci);
+    const body=document.getElementById(`cbody-${id}-${ci}`);
+    if(body&&body.classList.contains('open'))rCh(id,ci);
+  });
+}
+function rstF(id){
+  getBFS(id).mode='week';getBFS(id).mo='';
+  const fm2=document.getElementById('fm-'+id);if(fm2)fm2.value='';
+  applyF(id);
+}
+
+// ═══════════════════════════════════
+//  BRAND TAB SWITCH
+// ═══════════════════════════════════
+function bTab(id,tab,el){
+  document.querySelectorAll(`#btbar-${id} .btab`).forEach(t=>t.classList.remove('active'));el.classList.add('active');
+  ['ov','cmp','list'].forEach(t=>{const e=document.getElementById(`tc-${t}-${id}`);if(e)e.classList.remove('active');});
+  const target=document.getElementById(`tc-${tab}-${id}`);if(target)target.classList.add('active');
+  if(tab==='cmp'){setTimeout(()=>{setupCSels(id);rCmp(id);},0);}
+  if(tab==='list'){setTimeout(()=>{rListData(id);},0);}
+}
+
+// ═══════════════════════════════════
+//  COMPARISON (img3 fix: highlight ALL data with context)
+// ═══════════════════════════════════
+function rCmp(id){
+  const brand=DE.brands.find(b=>'bp-'+b.replace(/[\s&]/g,'-').toLowerCase()===id);if(!brand)return;
+  const type=document.getElementById('ct-'+id)?.value||'week';
+  const vA=document.getElementById('ca-'+id)?.value||'';
+  const vB=document.getElementById('cb-'+id)?.value||'';
+  const ch=document.getElementById('cch-'+id)?.value||'';
+  const met=document.getElementById('cm-'+id)?.value||'';
+  let rows=DE.bE(brand).filter(e=>!e.isText);
+  if(ch)rows=rows.filter(r=>r.ch===ch);if(met)rows=rows.filter(r=>r.met.toLowerCase().includes(met.toLowerCase()));
+  const isRp=rows[0]?.isRp||false;
+  const chs=DE.bChs(brand);
+  let tA=0,tB=0,thead='',tbody='';
+
+  if(type==='week'){
+    tA=rows.reduce((s,r)=>s+(r.wkD[vA]||0),0);
+    tB=rows.reduce((s,r)=>s+(r.wkD[vB]||0),0);
+    // IMG3 FIX: Show ALL weeks as line chart with BOTH A and B highlighted by vertical markers
+    const allWks=DE.wkLabels;
+    const idxA=allWks.indexOf(vA);const idxB=allWks.indexOf(vB);
+    const chs2=DE.bChs(brand);
+    // BAR chart: highlight A=brand color, B=red, rest=grey per channel
+    // Build one stacked dataset per channel, each week its own bar
+    // Simpler: single dataset with per-bar colors
+    // Single dataset, each bar colored individually: A=brand, B=red, rest=grey
+    const wkTotals=allWks.map(wl=>rows.reduce((s,r)=>s+(r.wkD[wl]||0),0));
+    const cmpDs=[{
+      label:'Semua Minggu ('+vA+' ● biru, '+vB+' ● merah)',
+      data:wkTotals,
+      backgroundColor:allWks.map((_,i)=>i===idxA?bc(brand)+'ee':i===idxB?'#dc2626ee':'rgba(180,185,200,.4)'),
+      borderRadius:4
+    }];
+    // Grouped x-axis like overview: first week shows MONTH, others show W#
+    const cmpLbls=allWks.map((w,i)=>{
+      const m=DE.wkToMonth[w]||'';const lbl=w.split('|')[0].trim();
+      const isFirst=(i===0)||(i>0&&DE.wkToMonth[allWks[i-1]]!==m);
+      return isFirst?[lbl,m.toUpperCase()]:lbl;
+    });
+    kc('c-cmp-'+id);const cmpEl=document.getElementById('c-cmp-'+id);
+    if(cmpEl){CX['c-cmp-'+id]=new Chart(cmpEl,{type:'bar',
+      data:{labels:cmpLbls,datasets:cmpDs},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{
+          x:{grid:{display:false},ticks:{font:{size:8},maxRotation:0,autoSkip:false,
+            callback:(v,i)=>cmpLbls[i]}},
+          y:{grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{size:9},callback:v=>fN(v)}}}}});}
+    if(document.getElementById('cmpt-'+id))document.getElementById('cmpt-'+id).textContent='Week vs Week — '+vA+' (biru) vs '+vB+' (merah)';
+    // Pie chart A vs B
+    rPieChart(id,tA,tB,vA,vB,isRp,bc(brand));
+    thead=`<thead><tr><th class="sc">Channel</th><th>Metrik</th><th>${vA||'—'}</th><th>${vB||'—'}</th><th>Selisih</th><th>%</th></tr></thead>`;
+    tbody=rows.map(r=>{const a=r.wkD[vA]||0,b=r.wkD[vB]||0;if(!a&&!b)return'';const d=a-b;const p=parseFloat(DE.grow(a,b));const pcls=p>0?'up':p<0?'dn':'fl';const arr=p>0?'▲':p<0?'▼':'→';return`<tr><td class="sc"><span class="pi pa">${r.ch}</span></td><td>${r.met}</td><td class="mn">${fD(a,r.isRp)}</td><td class="mn">${fD(b,r.isRp)}</td><td class="mn ${d>=0?'vp':'vn'}">${d>=0?'+':''}${fD(Math.abs(d),r.isRp)}</td><td><span class="dp ${pcls}">${arr}${DE.grow(a,b)}%</span></td></tr>`;}).filter(Boolean).join('');
+  } else if(type==='channel'){
+    const perFrom=document.getElementById('cper-'+id)?.value||'';
+    const perTo=document.getElementById('cper2-'+id)?.value||'';
+    const perMos=perFrom||perTo?DE.MONTHS.filter(m=>{const fi=DE.MONTHS.indexOf(perFrom||DE.MONTHS[0]);const ti=DE.MONTHS.indexOf(perTo||DE.MONTHS[DE.MONTHS.length-1]);const mi=DE.MONTHS.indexOf(m);return mi>=fi&&mi<=ti;}):null;
+    const perFilter=perMos;
+    const rAf=DE.bE(brand).filter(r=>r.ch===vA&&!r.isText);
+    const rBf=DE.bE(brand).filter(r=>r.ch===vB&&!r.isText);
+    const sumWithFilter=(rows2)=>perFilter?rows2.reduce((s,r)=>s+perFilter.reduce((s2,m)=>s2+(r.mT[m]||0),0),0):DE.sumT(rows2);
+    tA=sumWithFilter(rAf);tB=sumWithFilter(rBf);
+    const chVals=chs.map(c=>{const chR=DE.bE(brand).filter(r=>r.ch===c&&!r.isText);return sumWithFilter(chR);});
+    const chClrs=chs.map(c=>c===vA?bc(brand)+'ee':c===vB?'#dc2626ee':cc(c)+'55');
+    mkBar('c-cmp-'+id,chs,[{label:'Channel',data:chVals,backgroundColor:chClrs,borderRadius:5}],false,{plugins:{legend:{display:false}}});
+    const perLabel=perFilter?` (${perFilter})`:'';
+    if(document.getElementById('cmpt-'+id))document.getElementById('cmpt-'+id).textContent=`Channel vs Channel${perLabel} — ${vA||'—'} vs ${vB||'—'}`;
+    rPieChart(id,tA,tB,vA,vB,isRp,bc(brand));
+    const mets=[...new Set([...rA,...rB].map(r=>r.met))];
+    thead=`<thead><tr><th class="sc">Metrik</th><th>${vA||'—'}</th><th>${vB||'—'}</th><th>Selisih</th><th>%</th></tr></thead>`;
+    tbody=mets.map(m=>{const a=DE.sumT(rA.filter(r=>r.met===m)),b2=DE.sumT(rB.filter(r=>r.met===m));if(!a&&!b2)return'';const d=a-b2;const p=parseFloat(DE.grow(a,b2));const pcls=p>0?'up':p<0?'dn':'fl';const arr=p>0?'▲':p<0?'▼':'→';const rp=rows.find(r=>r.met===m)?.isRp;return`<tr><td class="sc">${m}</td><td class="mn">${fD(a,rp)}</td><td class="mn">${fD(b2,rp)}</td><td class="mn ${d>=0?'vp':'vn'}">${d>=0?'+':''}${fD(Math.abs(d),rp)}</td><td><span class="dp ${pcls}">${arr}${DE.grow(a,b2)}%</span></td></tr>`;}).filter(Boolean).join('');
+  } else {
+    tA=DE.sumM(rows,vA);tB=DE.sumM(rows,vB);
+    const moVals=DE.MONTHS.map(m=>DE.sumM(rows,m));
+    const moClrs=DE.MONTHS.map(m=>m===vA?bc(brand)+'ee':m===vB?'#dc2626ee':'rgba(180,180,180,.35)');
+    mkBar('c-cmp-'+id,DE.SHORT,[{label:'Bulan',data:moVals,backgroundColor:moClrs,borderRadius:4}],false,{plugins:{legend:{display:false}}});
+    if(document.getElementById('cmpt-'+id))document.getElementById('cmpt-'+id).textContent=`Month vs Month — ${vA?.slice(0,3)||'—'} (biru) vs ${vB?.slice(0,3)||'—'} (merah)`;
+    rPieChart(id,tA,tB,vA,vB,isRp,bc(brand));
+    thead=`<thead><tr><th class="sc">Channel</th><th>Metrik</th><th>${vA?.slice(0,3)||'—'}</th><th>${vB?.slice(0,3)||'—'}</th><th>Selisih</th><th>%</th></tr></thead>`;
+    tbody=rows.map(r=>{const a=r.mT[vA]||0,b2=r.mT[vB]||0;if(!a&&!b2)return'';const d=a-b2;const p=parseFloat(DE.grow(a,b2));const pcls=p>0?'up':p<0?'dn':'fl';const arr=p>0?'▲':p<0?'▼':'→';return`<tr><td class="sc"><span class="pi pa">${r.ch}</span></td><td>${r.met}</td><td class="mn">${fD(a,r.isRp)}</td><td class="mn">${fD(b2,r.isRp)}</td><td class="mn ${d>=0?'vp':'vn'}">${d>=0?'+':''}${fD(Math.abs(d),r.isRp)}</td><td><span class="dp ${pcls}">${arr}${DE.grow(a,b2)}%</span></td></tr>`;}).filter(Boolean).join('');
+  }
+
+  const delta=parseFloat(DE.grow(tA,tB));const aW=tA>=tB;const lbl=type==='week'?'Minggu':type==='channel'?'Channel':'Bulan';
+  const aEl=null;const bEl=null; // removed A/B cards
+  // Per-metric breakdown for VS cards — uniform font size for all metrics
+  function buildCmpCard(title,nameVal,total,isRpV,colorV,rows2,getV,vsLabel){
+    const byMet={};rows2.forEach(r=>{const v=getV(r);if(v>0){if(!byMet[r.met])byMet[r.met]={v:0,isRp:r.isRp};byMet[r.met].v+=v;}});
+    const metRows=Object.entries(byMet).map(([m,d])=>
+      `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid rgba(0,0,0,.04)">
+        <span style="font-size:11px;color:var(--t2);font-weight:500">${m}</span>
+        <span style="font-size:11px;font-family:'JetBrains Mono',monospace;font-weight:600;color:${colorV}">${d.isRp?fC(d.v):fN(d.v)}</span>
+      </div>`).join('');
+    return`<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--t3);margin-bottom:6px;">${title}</div>
+      <div style="font-family:'Syne',sans-serif;font-size:13px;font-weight:700;color:${colorV};margin-bottom:10px;padding-bottom:8px;border-bottom:2px solid ${colorV}22;">${nameVal||'—'}</div>
+      <div style="margin-bottom:10px;">${metRows}</div>
+      <div style="font-size:10px;color:var(--t4);">vs ${vsLabel}</div>`;
+  }
+  if(aEl)aEl.innerHTML=buildCmpCard(lbl+' A',vA,tA,isRp,bc(brand),rows,r=>type==='week'?r.wkD[vA]||0:type==='month'?r.mT[vA]||0:DE.sumT([r]),lbl+' B');
+  if(bEl)bEl.innerHTML=buildCmpCard(lbl+' B',vB,tB,isRp,'#dc2626',rows,r=>type==='week'?r.wkD[vB]||0:type==='month'?r.mT[vB]||0:DE.sumT([r]),lbl+' A');
+  const te=document.getElementById('ctbl-'+id);if(te)te.innerHTML=thead+`<tbody>${tbody||'<tr><td colspan="7" class="nodata">—</td></tr>'}</tbody>`;
+
+  // Live insights — pass filtered rows for per-metric analysis
+  rInsLive(id,{type,vA,vB,ch,met,tA,tB,delta,aW,isRp,lbl,rows});
+}
+
+// ═══════════════════════════════════
+//  INSIGHTS — LIVE (updates with filter, img2/comparison)
+// ═══════════════════════════════════
+function rPieChart(id,tA,tB,vA,vB,isRp,colorA){
+  const el=document.getElementById('c-pie-'+id);if(!el)return;
+  kc('c-pie-'+id);
+  if(!tA&&!tB){el.parentElement.innerHTML='<div class="nodata">—</div>';return;}
+  const total=tA+tB;
+  const pA=(tA/total*100).toFixed(1);const pB=(tB/total*100).toFixed(1);
+  CX['c-pie-'+id]=new Chart(el,{type:'doughnut',
+    data:{labels:[vA||'A',vB||'B'],datasets:[{data:[tA,tB],backgroundColor:[colorA+'ee','#dc2626dd'],borderWidth:2,borderColor:'#fff',hoverOffset:6}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'62%',
+      plugins:{legend:{position:'bottom',labels:{font:{size:10},padding:8}},
+        tooltip:{callbacks:{label:ctx=>`${ctx.label}: ${isRp?fC(ctx.raw):fN(ctx.raw)} (${(ctx.raw/(tA+tB)*100).toFixed(1)}%)`}}}}});
+}
+
+function rInsLive(id,cmpCtx){
+  const brand=DE.brands.find(b=>'bp-'+b.replace(/[\s&]/g,'-').toLowerCase()===id);if(!brand)return;
+  const insEl=document.getElementById('ins-'+id);if(!insEl)return;
+  if(!cmpCtx){insEl.innerHTML='<div class="nodata">Pilih data perbandingan untuk melihat insights.</div>';return;}
+  const{type,vA,vB,tA,tB,isRp,lbl,rows}=cmpCtx;
+  const ins=[];
+
+  // B = baseline/acuan, A = subject being measured
+  if(tA>0||tB>0){
+    const pctChange=tA>0?((tB-tA)/tA*100).toFixed(1):tB>0?100:0; // A=base, naik if B>A
+    const isUp=parseFloat(pctChange)>=0;
+    ins.push({t:isUp?'pos':'neg',i:'⚖️',
+      tl:`${vA||'A'} → ${vB||'B'} — ${isUp?'▲ naik':'▼ turun'} ${Math.abs(pctChange)}%`,
+      b:`Acuan <b>${vA||'A'}</b>: <b>${fA(tA,isRp)}</b> → <b>${vB||'B'}</b>: <b>${fA(tB,isRp)}</b><br>Selisih: <b>${fA(Math.abs(tB-tA),isRp)}</b> (${isUp?'▲ naik':'▼ turun'} ${Math.abs(pctChange)}%)`
+    });
+  }
+
+  if(rows&&rows.length){
+    const gainers=[];const drops=[];
+    rows.forEach(r=>{
+      const valA=type==='week'?(r.wkD[vA]||0):type==='month'?(r.mT[vA]||0):DE.sumT([r]);
+      const valB=type==='week'?(r.wkD[vB]||0):type==='month'?(r.mT[vB]||0):DE.sumT([r]);
+      if(!valA&&!valB)return;
+      const pct=valA>0?((valB-valA)/valA*100):valB>0?100:0; // A=base, naik if B>A
+      if(pct>=20)gainers.push({met:r.met,ch:r.ch,pct:pct.toFixed(1),a:valA,b:valB,isRp:r.isRp});
+      else if(pct<=-20)drops.push({met:r.met,ch:r.ch,pct:pct.toFixed(1),a:valA,b:valB,isRp:r.isRp});
+    });
+    gainers.sort((x,y)=>parseFloat(y.pct)-parseFloat(x.pct)).slice(0,4).forEach(g=>{
+      ins.push({t:'pos',i:'📈',
+        tl:`${g.ch} — ${g.met} ▲ ${g.pct}%`,
+        b:`<b>${vA||'A'}</b> (acuan): <b>${fA(g.a,g.isRp)}</b> → <b>${vB||'B'}</b>: <b>${fA(g.b,g.isRp)}</b>`});
+    });
+    drops.sort((x,y)=>parseFloat(x.pct)-parseFloat(y.pct)).slice(0,4).forEach(g=>{
+      ins.push({t:'neg',i:'📉',
+        tl:`${g.ch} — ${g.met} ▼ ${Math.abs(g.pct)}%`,
+        b:`<b>${vA||'A'}</b> (acuan): <b>${fA(g.a,g.isRp)}</b> → <b>${vB||'B'}</b>: <b>${fA(g.b,g.isRp)}</b>`});
+    });
+    const flat=rows.filter(r=>{
+      const va=type==='week'?(r.wkD[vA]||0):r.mT[vA]||0;
+      const vb=type==='week'?(r.wkD[vB]||0):r.mT[vB]||0;
+      return va>0&&vb>0&&Math.abs(vb>0?(va-vb)/vb*100:0)<5;
+    });
+    if(flat.length)ins.push({t:'warn',i:'→',tl:`${flat.length} metrik stabil`,b:flat.slice(0,4).map(r=>`${r.met} (${r.ch})`).join(', ')});
+    // Dominant channel in A
+    const byChA={};rows.forEach(r=>{const v=type==='week'?(r.wkD[vA]||0):r.mT[vA]||0;byChA[r.ch]=(byChA[r.ch]||0)+v;});
+    const topCh=Object.entries(byChA).sort((a,b)=>b[1]-a[1])[0];
+    if(topCh&&topCh[1]>0)ins.push({t:'neu',i:'🚀',tl:`Channel Dominan — ${vA||'A'}`,b:`<b>${topCh[0]}</b>: ${fA(topCh[1],isRp)}`});
+  }
+
+  insEl.innerHTML=ins.length?ins.map(i=>`<div class="ic ${i.t}"><div class="ii">${i.i}</div><div class="it">${i.tl}</div><div class="ib">${i.b}</div></div>`).join(''):'<div class="nodata">Tidak ada perubahan signifikan.</div>';
+}
+
+// ═══════════════════════════════════
+//  FUNNEL (img6 fix: cleaner layout, editable, conversion legend)
+// ═══════════════════════════════════
+function rFunnel(id){return; // funnel removed
+  const brand=null;if(!brand)return;
+  const bE=DE.bE(brand).filter(e=>!e.isText);
+  const conf=FUNNEL_CONF[id]||FUNNEL_DEFAULT;
+  const vals=conf.map(s=>({...s,v:DE.sumT(bE.filter(r=>s.kw.some(k=>r.met.toLowerCase().includes(k)))),rp:bE.find(r=>s.kw.some(k=>r.met.toLowerCase().includes(k)))?.isRp||false})).filter(s=>s.v>0);
+  const stepsEl=document.getElementById(`fsteps-${id}`);
+  const legEl=document.getElementById(`fleg-${id}`);
+  if(!stepsEl)return;
+  if(!vals.length){stepsEl.innerHTML='<div class="nodata">Data funnel tidak tersedia.</div>';if(legEl)legEl.innerHTML='';return;}
+
+  const mx=vals[0].v||1;
+
+  // Legend
+  if(legEl)legEl.innerHTML=vals.map(s=>`<div class="fl-item"><div class="fl-dot" style="background:${s.c};"></div>${s.n}</div>`).join('');
+
+  stepsEl.innerHTML=vals.map((s,i)=>{
+    const pct=Math.max((s.v/mx)*100,3);
+    const prev=vals[i-1];
+    let convText='—',convCls='na';
+    if(i===0){convText='100% (Base)';convCls='na';}
+    else if(prev&&prev.v>0){
+      const ratio=(s.v/prev.v*100);
+      convText=ratio.toFixed(1)+'% dari tahap sebelumnya';
+      convCls=ratio>=50?'up':'dn';
+    }
+    return`<div class="fstep">
+      <div class="fsname">${s.n}</div>
+      <div class="fsbw">
+        <div class="fsb" style="width:${pct}%;background:linear-gradient(90deg,${s.c}ee,${s.c}99);">
+          <span class="fsv">${s.rp?fC(s.v):fN(s.v)}</span>
+        </div>
+      </div>
+      <div class="fconv-wrap"><div class="fconv ${convCls}">${convText}</div></div>
+    </div>`;
+  }).join('');
+}
+
+// Funnel Edit Modal
+let currentFunnelId='';
+function openFM(id){
+  currentFunnelId=id;
+  const conf=FUNNEL_CONF[id]||FUNNEL_DEFAULT;
+  const body=document.getElementById('fm-body');
+  body.innerHTML=`<p style="font-size:11px;color:var(--t3);margin-bottom:12px;">Edit nama dan warna setiap tahap funnel. Keywords digunakan untuk mencocokkan data Excel secara otomatis.</p>`+
+    conf.map((s,i)=>`<div class="fm-step-row">
+      <label>Tahap ${i+1}</label>
+      <input type="text" id="fm-name-${i}" value="${s.n}" placeholder="Nama tahap">
+      <input type="color" class="fm-clr" id="fm-clr-${i}" value="${s.c}">
+    </div>`).join('');
+  document.getElementById('funnel-modal').style.display='flex';
+}
+function closeFM(){document.getElementById('funnel-modal').style.display='none';}
+function saveFunnel(){
+  const conf=FUNNEL_CONF[currentFunnelId];
+  conf.forEach((s,i)=>{
+    const nameEl=document.getElementById(`fm-name-${i}`);const clrEl=document.getElementById(`fm-clr-${i}`);
+    if(nameEl)s.n=nameEl.value||s.n;
+    if(clrEl)s.c=clrEl.value;
+  });
+  closeFM();
+  rFunnel(currentFunnelId);
+}
+
+// ═══════════════════════════════════
+//  MOM TABLE
+// ═══════════════════════════════════
+function rListData(id){
+  const brand=DE.brands.find(b=>'bp-'+b.replace(/[\s&]/g,'-').toLowerCase()===id);if(!brand)return;
+  const el=document.getElementById('list-content-'+id);if(!el)return;
+  const chs=DE.bChs(brand);const months=DE.MONTHS;const short=DE.SHORT;
+  const allRows=DE.bE(brand);
+  let html='';
+  chs.forEach(ch=>{
+    const numRows=allRows.filter(r=>r.ch===ch&&!r.isText);
+    const txtRows=allRows.filter(r=>r.ch===ch&&r.isText);
+    if(!numRows.length&&!txtRows.length)return;
+    // Build transposed table: rows=months, cols=metrics
+    const metCols=numRows;const txtCols=txtRows;
+    const theadCells=metCols.map(r=>`<th style="text-align:right;white-space:nowrap;font-size:9px;">${r.met}</th>`).join('');
+    const txtHeadCells=txtCols.map(r=>`<th style="min-width:120px;font-size:9px;">${r.met}</th>`).join('');
+    const thead=`<thead><tr>
+      <th class="sc" style="min-width:55px;">Bulan</th>
+      ${theadCells}${txtHeadCells}
+    </tr></thead>`;
+    // Monthly rows + total at bottom
+    const monthRows=months.map(m=>{
+      const numVals=metCols.map(r=>r.mT[m]||0);
+      const anyVal=numVals.some(v=>v>0);
+      // Also check text vals
+      const txtVals=txtCols.map(r=>{
+        const wks=DE.wksMo(m);
+        const v=wks.map(wl=>r.rv[wl]).find(v=>v&&String(v).trim()&&String(v).trim()!=='nan');
+        return v?String(v):'';
+      });
+      if(!anyVal&&!txtVals.some(v=>v))return'';
+      const mi=months.indexOf(m);const prevM=mi>0?months[mi-1]:null;
+      const numCells=numVals.map((v,ni)=>{
+        const prev=prevM?metCols[ni].mT[prevM]||0:null;
+        if(prev===null)return`<td class="mn" style="text-align:right;">${fD(v,metCols[ni]?.isRp)}</td>`;
+        return deltaHTML(v,prev,metCols[ni]?.isRp).replace('<td>','<td style="text-align:right;">');
+      }).join('');
+      const txtCells=txtVals.map(v=>`<td style="font-size:10px;white-space:normal;line-height:1.4;max-width:150px;">${v}</td>`).join('');
+      return`<tr><td class="sc" style="font-weight:700;color:var(--t1);">${m.slice(0,3).toUpperCase()}</td>${numCells}${txtCells}</tr>`;
+    }).filter(Boolean).join('');
+    // Annual totals row
+    const annualCells=metCols.map(r=>{const v=r.allM.reduce((s,x)=>s+x,0);return`<td style="text-align:right;font-weight:800;background:rgba(26,107,255,.07);color:var(--ac);" class="mn">${v?fD(v,r.isRp):'—'}</td>`;}).join('');
+    const txtAnnualCells=txtCols.map(()=>'<td></td>').join('');
+    const totalRow=`<tr style="background:rgba(26,107,255,.08);border-top:2px solid rgba(26,107,255,.25);">
+      <td class="sc" style="font-weight:800;color:var(--ac);font-size:11px;">TOTAL</td>
+      ${annualCells}${txtAnnualCells}</tr>`;
+    html+=`<div class="ch-sec" style="margin-bottom:14px;">
+      <div class="ch-hdr" style="cursor:default;">
+        <div class="ch-dot" style="background:${cc(ch)};box-shadow:0 0 6px ${cc(ch)}44;"></div>
+        <div class="ch-name" style="color:${cc(ch)}">${ch}</div>
+      </div>
+      <div style="padding:10px;">
+        <div class="ts"><table class="dt">${thead}<tbody>${monthRows}${totalRow}</tbody></table></div>
+      </div>
+    </div>`;
+  });
+  el.innerHTML=html||'<div class="nodata">—</div>';
+}
+
+function rMoM(id){
+  const brand=DE.brands.find(b=>'bp-'+b.replace(/[\s&]/g,'-').toLowerCase()===id);if(!brand)return;
+  const bE=DE.bE(brand).filter(e=>!e.isText);
+  const el=document.getElementById('mom-'+id);if(!el)return;
+  const months=DE.MONTHS;const short=DE.SHORT;
+  const thead=`<thead><tr><th class="sc">Channel</th><th class="sc" style="left:80px;min-width:130px">Metrik</th>${short.map(m=>`<th>${m}</th>`).join('')}<th>Total</th></tr></thead>`;
+  const tbody=bE.map(r=>{
+    const vals=months.map(m=>r.mT[m]||0);const t=vals.reduce((a,b)=>a+b,0);if(!t)return'';
+    const cells=vals.map((v,i)=>i===0?`<td class="mn">${fD(v,r.isRp)}</td>`:deltaHTML(v,vals[i-1],r.isRp)).join('');
+    return`<tr><td class="sc"><span class="pi pa" style="font-size:8px">${r.ch}</span></td><td class="sc" style="left:80px;max-width:130px;overflow:hidden;text-overflow:ellipsis;">${r.met}</td>${cells}<td class="mn"><b>${fD(t,r.isRp)}</b></td></tr>`;
+  }).filter(Boolean).join('');
+  el.innerHTML=thead+`<tbody>${tbody||'<tr><td colspan="15" class="nodata">—</td></tr>'}</tbody>`;
+}
+
+// ═══════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════
+function buildBrandNav(){
+  document.getElementById('bnav').innerHTML=DE.brands.map(b=>{
+    const id='bp-'+b.replace(/[\s&]/g,'-').toLowerCase();
+    return`<div class="nb" onclick="navB('${id}',this)"><span class="nd" style="background:${bc(b)};box-shadow:0 0 4px ${bc(b)};"></span>${b}</div>`;
+  }).join('');
+}
+function navB(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(n=>n.classList.remove('active'));
+  const pg=document.getElementById('page-'+id);if(pg)pg.classList.add('active');
+  if(el)el.classList.add('active');
+  const brand=DE.brands.find(b=>'bp-'+b.replace(/[\s&]/g,'-').toLowerCase()===id);
+  document.getElementById('tb-ti').textContent=brand||id;
+  document.getElementById('tb-cr').textContent='CMBCR · '+brand;
+  const chs=DE.bChs(brand||'');
+  if(chs.length)setTimeout(()=>{rCh(id,0);rSummary(id);const brd=brand||'';document.getElementById('sum-view-btns-'+id)?.style&&(document.getElementById('sum-view-btns-'+id).style.display=brd==='Tennants'?'none':'flex');},80);
+}
+
+// ═══════════════════════════════════
+//  PDF EXPORT (img2 fix: text-based using jsPDF, not just screenshot)
+// ═══════════════════════════════════
+let PDF_PAGES=[],PDF_SEL=new Set();
+async function openPM(){
+  document.getElementById('pdf-modal').style.display='flex';
+  document.getElementById('pm-body').innerHTML='<div class="pm-ld"><div class="lr" style="width:24px;height:24px;border-width:2px;"></div>Rendering preview...</div>';
+  PDF_PAGES=[];
+  const secs=DE.brands.map(b=>({id:'bp-'+b.replace(/[\s&]/g,'-').toLowerCase(),label:b}));
+  PDF_SEL=new Set(secs.map(s=>s.id));
+  const lst=document.getElementById('pm-sl');
+  lst.innerHTML=secs.map(s=>`<button class="pm-sb on" onclick="togglePS('${s.id}',this)">${s.label}</button>`).join('');
+  await renderPMT(secs);
+}
+function togglePS(id,el){PDF_SEL.has(id)?PDF_SEL.delete(id):PDF_SEL.add(id);el.classList.toggle('on');}
+async function renderPMT(secs){
+  PDF_PAGES=[];const body=document.getElementById('pm-body');body.innerHTML='';const prog=document.getElementById('pm-prog');
+  for(let i=0;i<secs.length;i++){
+    const sec=secs[i];prog.textContent=`${i+1}/${secs.length}: ${sec.label}...`;
+    const el=document.getElementById('page-'+sec.id);if(!el)continue;
+    const was=el.classList.contains('active');
+    if(!was){
+      el.style.cssText='display:block;position:absolute;left:-9999px;top:0;width:1280px;visibility:hidden;';
+      const brand=DE.brands.find(b=>'bp-'+b.replace(/[\s&]/g,'-').toLowerCase()===sec.id)||'';
+      DE.bChs(brand).forEach((_,ci)=>{const b2=document.getElementById(`cbody-${sec.id}-${ci}`);if(b2){b2.classList.add('open');rCh(sec.id,ci);}});
+      await new Promise(r=>setTimeout(r,300));
+    }
+    try{
+      const canvas=await html2canvas(el,{backgroundColor:'#f0f4f8',scale:1.0,useCORS:true,logging:false,width:1280,windowWidth:1280});
+      PDF_PAGES.push({id:sec.id,label:sec.label,canvas,brand:sec.label});
+      const wrap=document.createElement('div');wrap.className='pm-tw';
+      const lbl=document.createElement('div');lbl.className='pm-tl';lbl.textContent=`${i+1}. ${sec.label}`;
+      const img=document.createElement('img');img.className='pm-thumb';img.src=canvas.toDataURL('image/jpeg',.7);img.style.width='170px';img.style.height='auto';
+      wrap.appendChild(lbl);wrap.appendChild(img);body.appendChild(wrap);
+    }catch(e){console.warn(e);}
+    if(!was){el.style.cssText='';el.classList.remove('active');}
+  }
+  prog.textContent=`${PDF_PAGES.length} halaman siap.`;
+}
+function closePM(){document.getElementById('pdf-modal').style.display='none';}
+
+// IMG2 FIX: PDF with real text content using jsPDF text rendering
+async function downloadPDF(){
+  const sel=PDF_PAGES.filter(p=>PDF_SEL.has(p.id));if(!sel.length){alert('Pilih minimal 1.');return;}
+  const{jsPDF}=window.jspdf;
+  const prog=document.getElementById('pm-prog');prog.textContent='Membuat PDF...';
+  const pdf=new jsPDF('p','mm','a4');
+  const pw=pdf.internal.pageSize.getWidth();
+  const ph=pdf.internal.pageSize.getHeight();
+  // Use stored high-res canvases from preview (which captured the actual screen)
+  for(let idx=0;idx<sel.length;idx++){
+    const pg=sel[idx];if(idx>0)pdf.addPage('a4','p');
+    const brand=pg.brand;const color=BCLR[brand]||'#1a6bff';
+    const r2=parseInt(color.slice(1,3),16),g2=parseInt(color.slice(3,5),16),b2=parseInt(color.slice(5,7),16);
+    // White bg
+    pdf.setFillColor(255,255,255);pdf.rect(0,0,pw,ph,'F');
+    // Brand header
+    pdf.setFillColor(r2,g2,b2);pdf.rect(0,0,pw,13,'F');
+    pdf.setTextColor(255,255,255);pdf.setFont('helvetica','bold');pdf.setFontSize(12);pdf.text(brand,8,8.5);
+    pdf.setFontSize(7);pdf.setFont('helvetica','normal');
+    pdf.text('CMBCR Dashboard Analytics · '+DE.fileName,8,12);
+    pdf.setTextColor(200,220,255);
+    pdf.text('Hal. '+(idx+1)+'/'+sel.length+' · '+new Date().toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'}),pw-62,8.5);
+    // Embed page screenshot
+    const c=pg.canvas;const ratio=Math.min((pw-10)/c.width,(ph-18)/c.height);
+    try{pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',5,15,c.width*ratio,c.height*ratio);}catch(e){console.warn(e);}
+    // Footer
+    pdf.setFillColor(247,249,252);pdf.rect(0,ph-7,pw,7,'F');
+    pdf.setTextColor(150,160,170);pdf.setFontSize(6);
+    pdf.text('CMBCR Analytics Platform · Dokumen Rahasia',7,ph-2.5);
+    pdf.text(new Date().toLocaleString('id-ID'),pw-40,ph-2.5);
+  }
+  pdf.save('CMBCR_'+sel.map(p=>p.brand).join('-').replace(/\s+/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.pdf');
+  prog.textContent='Download selesai!';setTimeout(closePM,1000);
+}
+
+// ═══════════════════════════════════
+//  INIT
+// ═══════════════════════════════════
+function init(fn){
+  const upEl=document.getElementById('up');const ldEl=document.getElementById('ld');const appEl=document.getElementById('app');
+  if(upEl)upEl.style.display='none';// ld hidden by default
+  if(appEl)appEl.style.display='block';document.getElementById('sb-fn').textContent=fn;DE.fileName=fn;
+  buildBrandNav();buildBrandPages();
+  if(DE.brands.length){const id='bp-'+DE.brands[0].replace(/[\s&]/g,'-').toLowerCase();const nb=document.querySelector('.nb');navB(id,nb);}
+}
+
+const dz=document.getElementById('dz');
+document.getElementById('fi').addEventListener('change',e=>hFile(e.target.files[0]));
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('ov');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('ov'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('ov');hFile(e.dataTransfer.files[0]);});
+dz.addEventListener('click',()=>document.getElementById('fi').click());
+function hFile(file){
+  if(!file)return;
+  const u2=document.getElementById('up');if(u2)u2.style.display='none';
+  const rd=new FileReader();
+  rd.onload=e=>{try{const wb=XLSX.read(e.target.result,{type:'binary'});DE.parse(wb);setTimeout(()=>init(file.name),600);}catch(err){alert('Gagal: '+err.message);location.reload();}};
+  rd.readAsBinaryString(file);
+}
+</script>
+</body>
+</html>
